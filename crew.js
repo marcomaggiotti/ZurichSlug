@@ -185,14 +185,56 @@ const Crew = (() => {
       if (p.invuln>0 && Math.floor(p.invuln*14)%2===0) ctx.globalAlpha=.53;
       const recoil=p.anim==='hurt'?3:0;
       const close=Moves.closePose(p);
-      if (!close || !Cast.drawFighter(hero.id,close.frame,x-recoil*close.dir,foot,
-            close.dir,p.crouch,moving && p.onGround ? Math.sin(p.animT*16) : 0)) {
-        sprite(hero,frame,x-recoil*p.facing,foot-bob,hero.height,p.facing,false,p.crouch);
-      }
-      const dir=close?.dir || p.facing;
-      Wardrobe.draw(p,hero,x-recoil*dir,foot-(close?0:bob),hero.height,dir,{frame,close});
+      const body=()=>{
+        if (!close || !Cast.drawFighter(hero.id,close.frame,x-recoil*close.dir,foot,
+              close.dir,p.crouch,moving && p.onGround ? Math.sin(p.animT*16) : 0)) {
+          sprite(hero,frame,x-recoil*p.facing,foot-bob,hero.height,p.facing,false,p.crouch);
+        }
+        const dir=close?.dir || p.facing;
+        Wardrobe.draw(p,hero,x-recoil*dir,foot-(close?0:bob),hero.height,dir,{frame,close});
+      };
+      // Metal Slug idle: the boots stay planted while the chest rises and
+      // falls and the head follows a beat later. Out of breath, the hero
+      // hunches over and pants in short, quick heaves.
+      const pant=!close && !moving && p.onGround && frame===0 && !p.crouch && p.breath!=null;
+      if (pant) panting(p,hero,x,foot,body);
+      else body();
     }
     ctx.restore();
+  }
+  // Breath offsets for the torso and head bands, in screen pixels. Kept to
+  // half-pixel steps so it reads as hand-drawn frames, not a smooth tween.
+  function breathPose(p) {
+    const e=p.effort||0, ph=p.breath*Math.PI*2;
+    const step=v=>Math.round(v*2)/2;
+    // A calm breath is a slow sine. A pant is a quick exhale and a short
+    // hold, so the shoulders drop fast and climb back in two beats.
+    const calm=Math.sin(ph);
+    const pant=Math.pow(Math.max(0,Math.sin(ph)),.6)-Math.max(0,-Math.sin(ph))*.55;
+    const wave=calm*(1-e)+pant*e;
+    const late=Math.sin(ph-.85)*(1-e)+(Math.pow(Math.max(0,Math.sin(ph-.85)),.6)-Math.max(0,-Math.sin(ph-.85))*.55)*e;
+    const hunch=e*e;
+    return {
+      torsoY:step(-wave*(.5+1.1*e)+hunch*1.5),
+      torsoX:step(p.facing*(hunch*1.5+Math.max(0,wave)*.5*e)),
+      headY:step(-late*(.5+1.3*e)+hunch*2.5),
+      headX:step(p.facing*(hunch*2.5+Math.sin(ph*.5)*.5*(1-e))),
+      sway:step(Math.sin(ph*.5)*.5*(1-e))
+    };
+  }
+  function panting(p,hero,x,foot,body) {
+    const b=breathPose(p), h=hero.height;
+    const legs=Math.round(foot-h*.43), neck=Math.round(foot-h*.76);
+    const band=(top,bottom,dx,dy)=>{
+      ctx.save();
+      ctx.beginPath();ctx.rect(x-40,top,80,bottom-top);ctx.clip();
+      ctx.translate(dx,dy);
+      body();
+      ctx.restore();
+    };
+    band(legs,foot+4,0,0);
+    band(neck,legs,b.torsoX+b.sway,b.torsoY);
+    band(foot-h-20,neck,b.headX+b.sway,b.headY);
   }
   function backdrop() {
     if (!drawLangstrasseBackdrop(1,2)) drawSoftBg(0);

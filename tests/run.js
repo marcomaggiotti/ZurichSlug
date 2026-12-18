@@ -8,7 +8,7 @@ const noop = () => {};
 let nowMs = 0, nextId = 0;
 const timers = new Map(), raf = new Map();
 const mock = {
-  gameDir: root, imageCount: 0, drawCount: 0, soundCount: 0,
+  runs: process.env.RUNS, gameDir: root, imageCount: 0, drawCount: 0, soundCount: 0,
   heroes: ['lucky','uli','marco','bibi'],
   errors: [], missing: [], texts: [], tracks: [],
   key(key, down = true) {
@@ -206,7 +206,8 @@ try {
     const stage=path.join(__dirname,'soundstage.js');
     // Flush the decoding promises before testing the mixer.
     setImmediate(()=>run(fs.readFileSync(stage,'utf8'),stage));
-  } else for (const name of ['route.js','campaign.js','street.js','crew.js','music.js','smash.js','melee.js','hero-extras.js','receipt.js','wardrobe.js','events.js','night.js','drops.js','inspectors.js','train.js']) {
+  } else for (const name of process.env.TESTS ? process.env.TESTS.split(',') :
+      ['route.js','campaign.js','street.js','crew.js','music.js','smash.js','melee.js','hero-extras.js','receipt.js','wardrobe.js','events.js','night.js','drops.js','inspectors.js','train.js','letzi.js']) {
     const testFile=path.join(__dirname,name);
     run(fs.readFileSync(testFile,'utf8'),testFile);
   }

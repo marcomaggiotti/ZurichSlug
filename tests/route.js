@@ -114,7 +114,7 @@ mock.playKlaus = (expectMusic) => {
   // upgrades Lucky can defeat every guard before a leap starts on easy.
   api.release('z');
   let phase=0, n=0, dodgedLaser=false, leapt=false;
-  while(State.mode==='PLAY' && !Train.active() && n++<3200){
+  while(State.mode==='PLAY' && !Letzi.active() && n++<3200){
     assert(Claus.active());
     const p=State.player, b=State.boss;
     phase=Math.max(b.phase,phase);
@@ -152,7 +152,10 @@ mock.playKlaus = (expectMusic) => {
   assert.equal(phase,3);assert.equal(guards.size,5);
   assert(leapt,'A bodyguard leaps after landing');
   assert(dodgedLaser,hero+' jumped over a Klaus laser');
-  assert(Train.active());assert.equal(State.mode,'PLAY');assert.equal(Drops.level(),5);
+  assert(Letzi.active());assert.equal(State.mode,'PLAY');assert.equal(Drops.level(),5);
+  assert.equal(State.player.hero,hero);
+  n+=mock.playLetzi(!!expectMusic);
+  assert(Train.active());assert.equal(State.mode,'PLAY');
   assert.equal(State.player.hero,hero);
   n+=mock.rideTrain(!!expectMusic);
   assert(State.missionResult.objectiveComplete);
@@ -191,5 +194,93 @@ mock.rideTrain = (render=false) => {
   assert.equal(State.mode,'CLEAR',JSON.stringify(Train.status()));
   assert.equal(State.missionStats.controllers,8);
   assert(State.missionStats.home);
+  return n;
+};
+
+// Level 2: shop fronts (with the Toi-Toi robot), three tram wagons and Die Kurve.
+// Plays with ordinary inputs and reacts to the same cues a player sees.
+mock.playLetzi = (render=false, opts={}) => {
+  const {press,release,step}=window.RUSTED_CANNON;
+  const mid=e=>e.x+e.w/2;
+  const keys=['d','a','x','s','c','z','arrowup'];
+  const seen={robot:false,ejected:false,arenas:0,wagons:0,formed:false,crash:false,dodges:0,moves:new Set(),hammer:false,sweep:false,pyro:false};
+  let n=0, hold=0;
+  const ride=opts.robot!==false;
+  while(State.mode==='PLAY' && Letzi.active() && ++n<16000) {
+    keys.forEach(release);
+    const p=State.player, s=Letzi.status();
+    if(!p.alive) {step();continue;}
+    const x=mid(p);
+    const foes=State.entities.filter(e=>e.alive && e.grocer);
+    const near=foes.slice().sort((a,b)=>Math.abs(mid(a)-x)-Math.abs(mid(b)-x))[0];
+    const face=t=>{const dx=t-x; if(Math.sign(dx)&&p.facing!==Math.sign(dx)) press(dx>0?'d':'a');};
+    if(s.toitoi?.riding) seen.robot=true;
+    if(s.phase==='street' && !s.locked) {
+      const booth=State.level.toitoi?.booths?.[0];
+      if(ride && booth && booth.state==='idle' && !p.riding && Math.abs(x-booth.x)<9 && p.onGround) press('arrowup');
+      else if(!p.boarding) press('d');
+      press('z');
+    } else if(s.phase==='street' || s.phase==='tram') {
+      if(s.phase==='tram' && (s.wagonsCleared>s.wagon || !foes.length && s.wagonsCleared>=3)) press('d');
+      else if(near) {
+        for(const e of foes) seen.moves.add(e.move);
+        const dx=mid(near)-x, d=Math.abs(dx);
+        face(mid(near));
+        if(d>150 && !near.toss) press(dx>0?'d':'a');
+        press('z');
+        if(p.grenadeCd<=0 && d<140 && !p.riding) press('c');
+        if(p.riding && d<160 && hold++%40===0) press('c');
+        // Answer the tells.
+        for(const e of foes) {
+          if(e.action==='windup' && e.windup<.16) {
+            if(e.move==='throw') press(e.high?'s':'x');
+            else if(e.move==='cart' && Math.abs(mid(e)-x)<190) press('x');
+          }
+          if(e.toss && Math.abs(e.toss.mark-x)<24) {release('a');release('d');press(e.toss.mark>x?'a':'d');}
+        }
+        for(const b of State.bullets) if(b.from==='enemy') {
+          const ahead=(x-b.x)*Math.sign(b.vx);
+          if(ahead>0 && ahead<34) press(b.kind==='egg'?'s':'x');
+        }
+      } else press('z');
+    } else if(s.phase==='stadium') {
+      const k=s.boss;
+      if(k && k.stage==='fight') {
+        seen.formed=true;
+        const head=k.head;
+        if(k.mode==='crash') {
+          seen.crash=true;
+          const dx=head.x-x;
+          if(Math.abs(dx)>70) press(dx>0?'d':'a'); else face(head.x);
+          if(p.grenadeCd<=0) press('c');
+          press('z');
+        } else {
+          face(head.x);
+          press('z');
+          if(k.mode==='hammer') {
+            seen.hammer=true;
+            if(k.mark!=null && !k.hammerDone && Math.abs(k.mark-x)<34) {release('a');release('d');press(k.mark>x||x>W-40?'a':'d');}
+          }
+          if(k.mode==='sweep') {seen.sweep=true;press('s');release('x');}
+          if(k.mode==='pyro') seen.pyro=true;
+          for(const b of State.bullets) {
+            if(b.kind==='shock') {const ahead=(x-b.x)*Math.sign(b.vx); if(ahead>-4 && ahead<30 && p.onGround) press('x');}
+            if(b.kind==='flare' && Math.abs(b.mark-x)<20) {release('a');release('d');press(b.mark>x||x>W-40?'a':'d');}
+          }
+          if(k.mode==='hover' && p.onGround && n%50===0) press('x');
+        }
+      }
+    }
+    if(render && n%40===0) mock.frames(); else step();
+  }
+  keys.forEach(release);
+  assert(!Letzi.active(),'Level 2 should finish. '+JSON.stringify(Letzi.status()));
+  assert(Train.active(),'Train after Letzigrund');
+  assert(seen.formed && seen.crash && seen.hammer && seen.sweep,'Kurve patterns '+JSON.stringify(seen));
+  assert(!ride || seen.robot,'Rode the Toi-Toi');
+  assert.equal(State.missionStats.wagons,3);
+  assert(State.missionStats.staff>=27,'Staff '+State.missionStats.staff);
+  assert.equal(State.missionStats.kurve,1);
+  mock.letziSeen=seen;
   return n;
 };

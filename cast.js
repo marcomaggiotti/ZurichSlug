@@ -8,6 +8,7 @@ const Cast = (() => {
   const idle = load('patrons-a'), action = load('patrons-b'), acts = load('artists');
   const doors=load('doors'), thugs=load('thugs');
   const melee=load('melee'), duo=load('duo'), mcs=load('gotthard');
+  const badener=load('badener');
   // Tight source bounds measured from the silhouette, without the atlas gutters.
   // Fit the body at the boots, independently of the actor's collision rectangle.
   const standing = 36, guardHeight = 38;
@@ -20,6 +21,22 @@ const Cast = (() => {
     [pose(thugs,1217,4,267,558,20,standing,.49,.66), pose(thugs,1158,611,371,405,29,31,.41)]
   ];
 
+  // Badenerstrasse: the same four bruisers, re-tailored by
+  // tools/make-badener-cast.py into shop staff and a bike gang. The sheet
+  // is the thug sheet at half size, staff on top and the gang below.
+  const tailored=(row,col)=>{
+    const idle=[[57,6,279,558,20,standing,.48,.66],[437,21,261,542,20,standing,.50,.65],
+      [817,5,286,562,20,standing,.50,.67],[1217,4,267,558,20,standing,.49,.66]][col]
+      .map((v,i)=>i<4?v/2:v).map((v,i)=>i===1?v+row*512:v);
+    const punch=[[9,604,363,415,27,31,.42],[378,618,377,398,29,31,.43],
+      [761,610,385,409,28,31,.45],[1158,611,371,405,29,31,.41]][col]
+      .map((v,i)=>i<4?v/2:v).map((v,i)=>i===1?v+row*512:v);
+    return [pose(badener,...idle.slice(0,4),idle[4],idle[5],idle[6],idle[7]),
+      pose(badener,...punch.slice(0,4),punch[4],punch[5],punch[6])];
+  };
+  // Migros cashier, Coop shelf-stacker, butcher; then five bikers.
+  const grocers=[tailored(0,1),tailored(0,0),tailored(0,2)];
+  const bikers=[tailored(0,3),tailored(1,0),tailored(1,1),tailored(1,2),tailored(1,3)];
   // Interleaved limbs need a mask in sheet coordinates, before any scaling.
   const seams = [
     [[0,0],[0,752]],
@@ -55,7 +72,9 @@ const Cast = (() => {
       [pose(doors,1199,6,282,555,20,standing,.51,.66),
        pose(doors,1168,598,360,423,27,32,.50)]
     ],
-    thug: bruisers
+    thug: bruisers,
+    grocer: grocers,
+    biker: bikers
   };
   // Roxy keeps its instruments. Gotthard has a separate windup and
   // contact pose for each attack, anchored to the supporting foot.
@@ -252,12 +271,15 @@ const Cast = (() => {
       return true;
     }
     const thug=kind==='thug', officer=kind==='police';
+    // Badenerstrasse staff and bikers choose their own pose: en.strike.
+    const tailor=kind==='grocer' || kind==='biker';
     const i = en.variant || 0;
     const warningT = en.windup || en.knifeWindup || en.reachT;
     const striking = en.alive && (en.punch || en.knifeSlash);
     const flying = guard && (en.flight>0 || en.carried);
     const heavy = kind === 'bouncer';
     const active = en.alive && !flying && (
+      tailor ? !!en.strike :
       heavy ? en.slam>0 || striking>0 :
       officer ? warningT>0 || en.ticketT>0 :
       thug ? striking>0 :
@@ -276,7 +298,7 @@ const Cast = (() => {
     const walking = en.alive && !flying && !!en.vx;
     const step = walking ? Math.sin((en.walkPhase||0)*1.6) : 0;
     const hurt = en.alive && en.hurtT>.06;
-    const lean = hurt ? -.20 : striking ? .26 : warningT ? -.13 :
+    const lean = hurt ? -.20 : striking ? .26 : tailor && en.strike ? .12 : warningT ? -.13 :
       en.playing ? sway*.14 : walking ? .06 + .05*step : 0;
     ctx.save();
     ctx.translate(x,foot);
@@ -295,7 +317,7 @@ const Cast = (() => {
       ctx.translate(-4*fall,(drop-5)*fall-12*Math.sin(fall*Math.PI));
       ctx.rotate(-fall*Math.PI/2);
     } else if (!flying) {
-      if (!guard && warningT>0) warning(-frame.height-14);
+      if (!guard && !tailor && warningT>0) warning(-frame.height-14);
       else if (en.stolen) {
         box(-6,-46,12,8,'#501b26');
         box(-5,-45,10,6,'#e89230');
@@ -325,5 +347,17 @@ const Cast = (() => {
     ctx.restore();
     return true;
   }
-  return {draw,drawFighter};
+  // One pose of a cast member, posed freely: a biker leaning over the tank.
+  function drawPose(kind,variant,index,x,foot,dir,lean=0,scale=1) {
+    const frame=regulars[kind]?.[variant]?.[index];
+    if (!frame || !frame.art.complete || !frame.art.naturalWidth) return false;
+    ctx.save();
+    ctx.translate(x,foot);
+    ctx.scale(dir*scale,scale);
+    ctx.rotate(lean);
+    sprite(frame,0,0);
+    ctx.restore();
+    return true;
+  }
+  return {draw,drawFighter,drawPose};
 })();

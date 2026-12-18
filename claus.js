@@ -182,7 +182,7 @@ const Claus = (() => {
     if (!b.alive) {
       if (b.deathTimer != null && (b.deathTimer-=dt) <= 0) {
         b.deathTimer = null;
-        if (State.mode === 'PLAY') Train.start();
+        if (State.mode === 'PLAY') Letzi.start();
       }
       return;
     }

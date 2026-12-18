@@ -113,7 +113,7 @@ const Moves = (() => {
   function throwBottle(p,speed,damage,arc,extra) {
     // A nine-pixel rise keeps a regular bottle at torso height across
     // the street. The smaller bottles in a fan launch at steeper angles.
-    const flight = (Claus.active() ? W : streetRange) / speed;
+    const flight = (Claus.active() || Letzi.wide() ? W : streetRange) / speed;
     const y = p.y + p.h * .375;
     return launch(p,speed,damage,extra.bonus?4:6,
       {kind:'bottle',y,startY:y,vy:-4*arc/flight,gravity:8*arc/(flight*flight),...extra});
@@ -346,7 +346,7 @@ const Moves = (() => {
     if (!s.special && !s.struck) {
       // Give street enemies time to come into view. In CLAUS the entire
       // arena is visible, so every friend can reach the far side.
-      const atLimit = !Claus.active() && Math.abs(s.vx)*s.age > streetRange;
+      const atLimit = !Claus.active() && !Letzi.wide() && Math.abs(s.vx)*s.age > streetRange;
       const atEdge = s.dir > 0 ? s.x >= State.camX+W-7 : s.x <= State.camX+7;
       if (s.hero === 'bibi' && s.power >= 2 && !s.returning && (atLimit || atEdge)) {
         turnSlipper(s);

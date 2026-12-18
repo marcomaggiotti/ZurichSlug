@@ -142,8 +142,13 @@ const Inspectors = (() => {
   ticket.src='assets/patrons-b.png';
   const costumes=new Map();
   const navy='#16203e', ink='#100f29', red='#ec2948', white='#f5f8ff';
-  function suit(variant,raised) {
-    const key=variant*2+Number(raised);
+  // Every uniform is a recoloured patron. Inspectors wear SBB navy; the
+  // Letzigrund level dresses the same rig as supermarket staff.
+  const looks=styles.map((style,variant)=>({key:'sbb'+variant,accent:style.color,
+    blue:['#233762','#29325d','#134263'][variant],navy,red,badge:'cross'}));
+  function suit(look,raised) {
+    if(typeof look==='number') look=looks[look];
+    const key=look.key+'|'+Number(raised);
     if(costumes.has(key)) return costumes.get(key);
     const img=raised?ticket:idle;
     if(!img.complete || !img.naturalWidth) return null;
@@ -157,15 +162,23 @@ const Inspectors = (() => {
       for(let i=0;i<xy.length;i+=2)g.lineTo(xy[i],xy[i+1]);
       g.closePath();g.fill();
     };
+    const red=look.red, navy=look.navy;
     const badge=(x,y,size)=>{
       g.save();g.translate(x,y);
-      rect(-size,-size,2*size,2*size,red);
-      rect(-size*.70,-size*.19,size*1.4,size*.38,white);
-      rect(-size*.19,-size*.70,size*.38,size*1.4,white);
+      if(look.badge==='cross') {
+        rect(-size,-size,2*size,2*size,red);
+        rect(-size*.70,-size*.19,size*1.4,size*.38,white);
+        rect(-size*.19,-size*.70,size*.38,size*1.4,white);
+      } else {
+        // A store logo patch: the orange M or the coop wordmark initial.
+        rect(-size,-size,2*size,2*size,look.badgeColor||'#ff6a13');
+        g.fillStyle=white;g.font='900 '+(size*1.7)+'px Arial';g.textAlign='center';g.textBaseline='middle';
+        g.fillText(look.badge,0,size*.08);
+      }
       g.restore();
     };
-    const accent=styles[variant].color;
-    const blue=['#233762','#29325d','#134263'][variant];
+    const accent=look.accent;
+    const blue=look.blue;
     g.save();
     g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
     g.translate(1,1);g.scale(w/sw,h/sh);g.translate(-sx,-sy);
@@ -251,17 +264,21 @@ const Inspectors = (() => {
 
   function draw(e) {
     if(!e.alive && !(e.deadT>0))return true;
-    const x=Math.round(center(e)),foot=Math.round(e.y+e.h);
     const style=styles[e.variant];
     const raised=e.alive && e.action!=='pursue' && e.action!=='recover';
     const tile=suit(e.variant,raised);
     if(!tile) return false;
+    return figure(e,tile,raised,style.color,()=>tell(e,Math.round(center(e)),style));
+  }
+  // Shared body animation: shadow, walk cycle, lean, hurt flash and the fall.
+  function figure(e,tile,raised,color,behind) {
+    const x=Math.round(center(e)),foot=Math.round(e.y+e.h);
     const walking=e.alive && e.vx!==0 && !raised;
     const step=walking ? Math.sin(e.walkPhase) : 0;
     ctx.save();
     ctx.fillStyle='#0f081f88';
     ctx.beginPath();ctx.ellipse(x,GROUND_BASE,10,2,0,0,Math.PI*2);ctx.fill();
-    if(raised) tell(e,x,style);
+    if(raised && behind) behind();
     ctx.translate(x,foot);
     ctx.scale(e.facing,1);
     if(!e.alive) {
@@ -271,7 +288,7 @@ const Inspectors = (() => {
       ctx.rotate(-progress*Math.PI/2);
     } else {
       if(e.action==='dash') {
-        ctx.fillStyle=style.color;
+        ctx.fillStyle=color;
         for(let i=0;i<3;i++)ctx.fillRect(-28+4*i,-22+6*i,14,1);
       }
       const lean=e.hurtT>.065 ? -.13 : e.action==='windup' ? -.12 :
@@ -298,5 +315,5 @@ const Inspectors = (() => {
     ctx.restore();
     return true;
   }
-  return {spawn,update,draw};
+  return {spawn,update,draw,figure,costume:suit};
 })();

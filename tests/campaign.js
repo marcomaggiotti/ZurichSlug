@@ -127,6 +127,14 @@
      tap('escape');tap('r');click(35,209);
    }
    console.log('PASS Frozen route preview',location.search || 'via B','and back to title');
+ } else if (location.searchParams.get('stop')==='letzi'){
+   assert.equal(State.mode,'PLAY');
+   assert(Letzi.active() && Night.practice());
+   assert.equal(Letzi.status().phase,'street');
+   assert.equal(State.player.hero,mock.heroes[Number(location.searchParams.get('hero'))-1] || 'lucky');
+   tap('escape');tap('r');click(35,209);
+   assert(!Letzi.active());
+   console.log('PASS Direct Letzigrund link',location.search,'and back to title');
  } else if (location.searchParams.get('stop')==='train'){
    assert.equal(State.mode,'PLAY');
    assert(Train.active() && Night.practice());
@@ -159,7 +167,14 @@
    console.log('PASS Direct link',location.search,'and back to title');
  }
  assert.equal(State.mode,'TITLE');
- click(169,147);assert.equal(State.mode,'OPTIONS');tap('escape');tap('arrowup');
+ click(169,160);assert.equal(State.mode,'OPTIONS');tap('escape');
+ // Level row: left/right pick the starting level, enter cycles it too.
+ tap('arrowup');assert.equal(State.titleMenuIndex,1);
+ assert.equal(State.startLevel,0);
+ tap('arrowright');assert.equal(State.startLevel,1);
+ tap('arrowleft');tap('arrowleft');assert.equal(State.startLevel,2);
+ tap('enter');assert.equal(State.startLevel,0);assert.equal(State.mode,'TITLE');
+ tap('arrowup');
  tap('enter');assert.equal(State.mode,'SELECT');
  if(stop>=0 || between || location.searchParams.has('stop') || location.searchParams.has('tour')) tap('1');
  tap('arrowleft');assert.equal(Crew.current().id,'bibi');

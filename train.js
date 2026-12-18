@@ -31,6 +31,7 @@ const Train=(()=>{
       Object.assign(State.level.route,{power:3,bonus:2,refilled:true});
     }
     const l=State.level,p=State.player;
+    ToiToi.park(p);
     const s=l.train={phase:'platform',t:0,leg:0,distance:0,rolling:0,progress:0,speed:0,coach:0,
       sent:0,cleared:0,signals:0,falls:0,shoves:0,signal:null,fall:0,push:0,
       braking:false,finished:false,fade:preview?0:.46};
@@ -44,6 +45,8 @@ const Train=(()=>{
     Bus.skip(); Moves.reset(); clearInputs(); breakCombo();
     const hp=Math.min(p.maxHp,p.hp+2);
     Object.assign(p,makePlayer(),{x:State.checkpointX,maxHp:p.maxHp,hp});
+    // A booth on the HB platform: the robot can ride the carriage roofs.
+    ToiToi.setup(ToiToi.spots.train);
     Music.play(0);
     RailAudio.cue('station');
     caption('No ticket. Get home to Schlieren!', 'HB', 3);

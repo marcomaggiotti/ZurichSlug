@@ -190,31 +190,35 @@ window.onerror=function(msg,src,line,col,err){
 
 </script>
 <script src="assets/atlas.js"></script>
-<script src="crew.js?v=38-1"></script>
-<script src="jukebox.js?v=38-1"></script>
-<script src="tunes.js?v=38-1"></script>
-<script src="bus.js?v=38-1"></script>
-<script src="cast.js?v=38-1"></script>
-<script src="entrances.js?v=38-1"></script>
-<script src="fights.js?v=38-1"></script>
-<script src="roadblock.js?v=38-1"></script>
-<script src="furniture.js?v=38-1"></script>
-<script src="smash.js?v=38-1"></script>
-<script src="drops.js?v=38-1"></script>
-<script src="street.js?v=38-1"></script>
-<script src="venues.js?v=38-1"></script>
-<script src="claus.js?v=38-1"></script>
-<script src="moves.js?v=38-1"></script>
-<script src="wardrobe.js?v=38-1"></script>
-<script src="receipt.js?v=38-1"></script>
-<script src="events.js?v=38-1"></script>
-<script src="night.js?v=38-1"></script>
-<script src="railscape.js?v=38-1"></script>
-<script src="carriages.js?v=38-1"></script>
-<script src="inspectors.js?v=38-1"></script>
-<script src="train-sound.js?v=38-1"></script>
-<script src="train.js?v=38-1"></script>
-<script src="soundstage.js?v=38-1"></script>
+<script src="crew.js?v=40-1"></script>
+<script src="jukebox.js?v=40-1"></script>
+<script src="tunes.js?v=40-1"></script>
+<script src="bus.js?v=40-1"></script>
+<script src="cast.js?v=40-1"></script>
+<script src="entrances.js?v=40-1"></script>
+<script src="fights.js?v=40-1"></script>
+<script src="roadblock.js?v=40-1"></script>
+<script src="furniture.js?v=40-1"></script>
+<script src="smash.js?v=40-1"></script>
+<script src="drops.js?v=40-1"></script>
+<script src="street.js?v=40-1"></script>
+<script src="venues.js?v=40-1"></script>
+<script src="claus.js?v=40-1"></script>
+<script src="moves.js?v=40-1"></script>
+<script src="wardrobe.js?v=40-1"></script>
+<script src="receipt.js?v=40-1"></script>
+<script src="events.js?v=40-1"></script>
+<script src="night.js?v=40-1"></script>
+<script src="railscape.js?v=40-1"></script>
+<script src="carriages.js?v=40-1"></script>
+<script src="inspectors.js?v=40-1"></script>
+<script src="train-sound.js?v=40-1"></script>
+<script src="train.js?v=40-1"></script>
+<script src="toitoi.js?v=40-1"></script>
+<script src="letziscape.js?v=40-1"></script>
+<script src="kurve.js?v=40-1"></script>
+<script src="letzi.js?v=40-1"></script>
+<script src="soundstage.js?v=40-1"></script>
 <script>
 
 
@@ -311,8 +315,12 @@ canvas.addEventListener('pointerdown', e=>{
   if (State.mode!=='PAUSE' && State.mode!=='CREW') Music.play();
   if (State.mode==='SELECT' || State.mode==='CREW') { Crew.pointer(x,y); return; }
   if (State.mode==='TITLE') {
-    const i=Math.floor((y-115)/27);
-    if (i>=0 && i<TITLE_MENU_COUNT && Math.abs(x-W/2)<73) State.titleMenuIndex=i;
+    const i=Math.floor((y-TITLE_MENU_TOP)/TITLE_MENU_STEP);
+    if (i>=0 && i<TITLE_MENU_COUNT && Math.abs(x-W/2)<(i===1?110:73)) {
+      // Tap the arrows on the level row to step backwards or forwards.
+      if (i===1 && State.titleMenuIndex===1 && Math.abs(x-W/2)>60) { pickStartLevel(x<W/2?-1:1); return; }
+      State.titleMenuIndex=i;
+    }
   }
   if (State.mode==='PAUSE' && State.mission===0) {
     if (y>156 && y<175) { just.r=true; return; }
@@ -547,7 +555,7 @@ const Music = (() => {
   let track = null;
   let trackIndex = -1;
   let playingBoss = false;
-  const inBossFight = () => State.mode==='PLAY' && State.mission===0 && Claus.active();
+  const inBossFight = () => State.mode==='PLAY' && State.mission===0 && (Claus.active() || (typeof Letzi!=='undefined' && Letzi.bossFight()));
 
   // Follow Nachtzug's actual playhead, including pauses and loop boundaries.
   function clubBeat() {
@@ -1283,6 +1291,7 @@ const State = {
   continueTimer: 0,
   titlePulse: 0,
   titleMenuIndex: 0,
+  startLevel: 0,
   checkpointX: 40,
   powRescued: 0,
   kills: 0,
@@ -1878,6 +1887,9 @@ function startMission(m, preview=false) {
   }
   SoundStage.reset();
   if (m===0) Night.begin(preview);
+  // A Toi-Toi robot waits on the Langstrasse too, in every level.
+  if (m===0 && !preview) ToiToi.setup(ToiToi.spots.street);
+  if (m===0 && !preview) skipToStartLevel();
   if (preview) Music.pause();
   else { AudioFX.clear(); Music.play(m); }
 }
@@ -1952,7 +1964,8 @@ function respawnOrGameOver() {
   State.player.invuln = 2.5;
   State.player._deathHandled = false;
   if (State.vehicle) State.vehicle.mounted = false;
-  if(Train.active()) Train.respawn(); else focusCameraOnPlayer(true);
+  if (State.level?.toitoi) ToiToi.respawn(State.player);
+  if(Train.active()) Train.respawn(); else if(Letzi.active()) Letzi.respawn(); else focusCameraOnPlayer(true);
   State.hudBanner = `LIVES x${State.lives}`;
   State.bannerTimer = 1.2;
   if (State.mission===0) caption('Back in action!', Crew.current().name, 1.2);
@@ -2071,6 +2084,7 @@ function playerGrenade() {
 function damagePlayer(dmg=1) {
   const p = State.player;
   if (!p || !p.alive || p.invuln>0) return;
+  if (ToiToi.absorb(dmg)) return;
   if (p.inVehicle && State.vehicle && State.vehicle.alive) {
     if (State.vehicle.invuln>0) return;
     breakCombo();
@@ -2097,6 +2111,7 @@ function damagePlayer(dmg=1) {
 function damageEnemy(en, dmg, srcX) {
   if (!en.alive) return;
   if (en.kind==='policeCar') return Roadblock.hit(en,dmg,srcX);
+  if (en.kurve) return Kurve.hit(en,dmg,srcX);
   if(State.mission===0) dmg=Street.guardDamage(en,dmg,srcX);
   let shieldBlocked=false;
   if (en.kind==='shield' && srcX != null) {
@@ -2123,7 +2138,8 @@ function damageEnemy(en, dmg, srcX) {
     Street.onDefeat(en);
     if(State.mission===0) Night.ko(en,srcX);
     if(en.kind==='inspector' && Train.active()) Train.onDefeat(en);
-    if (en.kind==='inspector' || en.arena || en.section!=null || en.kind==='pusher' || en.kind==='pickpocket' || en.kind==='bodyguard') {
+    if(en.letzi) Letzi.onDefeat(en);
+    if (en.kind==='inspector' || en.letzi || en.arena || en.section!=null || en.kind==='pusher' || en.kind==='pickpocket' || en.kind==='bodyguard') {
       en.deadT=0.65;
       AudioFX.land();
     } else {
@@ -2183,7 +2199,7 @@ function damageBoss(dmg) {
 }
 
 function explodeAt(x,y,r,dmg, from) {
-  if (from==='player' && State.level.smash) Smash.blast(x,y,r,dmg);
+  if (from==='player' && State.level.smash && !State.level.letzi) Smash.blast(x,y,r,dmg);
   const power=clamp((r||24)/30,0.8,1.35);
   AudioFX.explode(power); explosionBurst(x,y,power,'#f0c14a'); State.shake = Math.min(8, 3+r/10);
   State.entities.forEach(en => {
@@ -2406,6 +2422,7 @@ function updatePlayer(dt) {
   p.attackT=Math.max(0,p.attackT-dt);
   p.specialT=Math.max(0,p.specialT-dt);
   p.animT += dt;
+  if (ToiToi.drive(p,dt)) return;
 
   // vehicle mount/dismount
   if (State.vehicle && State.vehicle.alive) {
@@ -2491,10 +2508,29 @@ function updatePlayer(dt) {
   else if (p.crouch) p.anim = shootHeld() ? 'shootCrouch' : 'crouch';
   else if (Math.abs(p.vx)>0.05 || keys['arrowright'] || keys['d'] || keys['arrowleft'] || keys['a']) { if (Math.abs(p.vx)<0.05) { const dir = (keys['arrowleft']||keys['a']) ? -1 : 1; p.vx = dir * 1.55; p.facing = dir; } const f = Math.floor(p.animT*10)%4; p.anim = ['run1','run2','run3','run4'][f]; }
   else p.anim = shootHeld() ? 'shoot' : 'idle';
+  breathe(p,dt);
 
   // auto weapon fallback
   if (p.weapon==='heavy' && p.ammo.heavy<=0) p.weapon='pistol';
   if (p.weapon==='rocket' && p.ammo.rocket<=0) p.weapon='pistol';
+}
+
+// Metal Slug style idle. Effort builds while running, jumping or fighting,
+// then the hero stands panting, shoulders heaving, until they calm down.
+// Deterministic on purpose: no random rolls, so seeded runs stay identical.
+function breathe(p,dt) {
+  const busy=Math.abs(p.vx)>.05 || !p.onGround || p.attackT>0 || p.specialT>0 || p.anim==='hurt';
+  p.effort=clamp((p.effort||0)+(busy?dt*.42:-dt*.1),0,1);
+  const before=p.breath||0;
+  p.breath=before+dt*(.62+2.2*p.effort);
+  p.restT=busy?0:(p.restT||0)+dt;
+  // A short cold puff at the top of each heavy exhale. Zürich, 2 a.m.
+  if (!busy && p.effort>.28 && Math.floor(p.breath+.5)!==Math.floor(before+.5)) {
+    const hero=typeof Crew!=='undefined'?Crew.current():null;
+    const tall=hero?.height||34, mx=p.x+p.w/2+p.facing*(5+p.effort*2);
+    for (let i=0;i<3;i++) State.particles.push({x:mx+p.facing*i*1.4,y:p.y+p.h-tall*.80+i*.6,
+      vx:p.facing*(.22+.1*i),vy:-.12-.04*i,gravity:-.004,t:.42+.08*i,life:.5+.08*i,col:'#e8f1ff',s:1+(i>0)});
+  }
 }
 
 function updatePusher(enemy, player, dt) {
@@ -2559,6 +2595,7 @@ function updateEnemies(dt) {
     en.animT = (en.animT||0) + dt;
     if (en.hurtT>0) en.hurtT -= dt;
     if (en.kind==='inspector') return Inspectors.update(en,p,dt);
+    if (en.letzi) return Letzi.update(en,p,dt);
     if (Street.update(en,p,dt)) return;
     if (en.kind==='bodyguard') return Claus.updateGuard(en,dt);
     if (en.type==='pow') {
@@ -2838,12 +2875,16 @@ function updateBullets(dt) {
         b.life=0; break;
       }
     }
+    if (b.kind==='flush' && b.y+b.h>=GROUND_BASE) {
+      explodeAt(b.x+4,GROUND_BASE-6,b.radius||30,b.dmg,'player');
+      b.life=0;
+    }
     if (b.life<=0) continue;
     if (b.from==='player') {
       for (const en of State.entities) {
         if (!en.alive || en.type!=='enemy') continue;
         if (!aabb(b,en)) continue;
-        if (b.kind==='grenade'||b.kind==='rocket') explodeAt(b.x,b.y,b.radius||24,b.dmg,'player');
+        if (b.kind==='grenade'||b.kind==='rocket'||b.kind==='flush') explodeAt(b.x,b.y,b.radius||24,b.dmg,'player');
         else damageEnemy(en, b.dmg, b.x);
         b.life=0; break;
       }
@@ -2943,7 +2984,7 @@ function updatePlay(dt) {
     State.player.deadTimer -= dt;
     if (State.boss && !State.boss.alive) {
       updateBoss(dt);
-      if (Train.active()) return;
+      if (Train.active() || Letzi.active()) return;
       if (State.level.smash) Smash.update(dt);
     }
     if (State.mode!=='PLAY') return;
@@ -2969,6 +3010,7 @@ function updatePlay(dt) {
     Train.camera(dt);
     return;
   }
+  if (Letzi.active()) { Letzi.step(dt); return; }
   updateSpawns();
   // Render the waiting street crew during the arrival, but freeze combat
   // until the player's feet touch the pavement (or the intro is skipped).
@@ -2980,7 +3022,7 @@ function updatePlay(dt) {
   }
   updateEnemies(dt);
   updateBoss(dt);
-  if (Train.active()) return;
+  if (Train.active() || Letzi.active()) return;
   if (State.mission===0 && State.mode==='PLAY') Moves.update(dt);
   updateBullets(dt);
   updateDecors(dt);
@@ -3069,12 +3111,44 @@ function updateOptionsInput() {
   if (tapped('enter')||shootTap()) confirmOption();
 }
 
-const TITLE_MENU_LABELS = ['PLAY', 'OPTION', 'ESCAPE'];
+const TITLE_MENU_LABELS = ['PLAY', 'LEVEL', 'OPTION', 'ESCAPE'];
 const TITLE_MENU_COUNT = TITLE_MENU_LABELS.length;
+const TITLE_MENU_TOP = 104, TITLE_MENU_STEP = 25;
+// Start the night from any level. Later levels count as practice (unranked)
+// and hand the hero the upgrades a full run would have earned by then.
+const START_LEVELS = [
+  {name:'LANGSTRASSE', place:'Langstrasse · House of Klaus'},
+  {name:'BADENERSTR.', place:'Zypressenstrasse → Letzigrund'},
+  {name:'LAST TRAIN', place:'Zürich HB → Schlieren'}
+];
+function loadStartLevel() {
+  try { const n=Number(localStorage.getItem('langslug.level')); return n>=0 && n<START_LEVELS.length ? n : 0; }
+  catch (e) { return 0; }
+}
+function pickStartLevel(step) {
+  State.startLevel=(State.startLevel+step+START_LEVELS.length)%START_LEVELS.length;
+  try { localStorage.setItem('langslug.level', String(State.startLevel)); } catch (e) {}
+  AudioFX.ui();
+}
+// Called once level 1 is set up: jump ahead to the chosen level.
+State.startLevel=loadStartLevel();
+function skipToStartLevel() {
+  const level=State.levelArmed ? State.startLevel||0 : 0;
+  if (!level) return;
+  Night.setPractice(true);
+  Object.assign(State.level.route,{power:3,bonus:2,refilled:true});
+  if (level===1) Letzi.start();
+  else Train.start();
+  const s=State.level.letzi||State.level.train;
+  if (s) s.fade=.5;
+}
 function activateTitleMenu() {
   if (State.titleMenuIndex===0) {
     Crew.open();
+    State.levelArmed=true;
   } else if (State.titleMenuIndex===1) {
+    pickStartLevel(1);
+  } else if (State.titleMenuIndex===2) {
     openOptions('TITLE');
   } else {
     let escaped=false;
@@ -3130,7 +3204,9 @@ function update(dt) {
     if (tapped('arrowdown')||tapped('s')) {
       State.titleMenuIndex=(State.titleMenuIndex+1)%TITLE_MENU_COUNT; AudioFX.ui();
     }
-    if (tapped('escape')) { State.titleMenuIndex=2; activateTitleMenu(); }
+    if (State.titleMenuIndex===1 && (tapped('arrowleft')||tapped('a'))) pickStartLevel(-1);
+    if (State.titleMenuIndex===1 && (tapped('arrowright')||tapped('d'))) pickStartLevel(1);
+    if (tapped('escape')) { State.titleMenuIndex=3; activateTitleMenu(); }
     else if (tapped('enter') || shootTap()) activateTitleMenu();
   } else if (State.mode==='BRIEF') {
     State.briefTimer += dt;
@@ -3471,14 +3547,15 @@ function drawWorld() {
   ctx.translate(shakeX, shakeY);
 
   const insideClub = Claus.active() && !Venues.outside();
-  const onTrain=Train.active();
+  const onTrain=Train.active(), inLetzi=Letzi.active(), offStreet=onTrain || inLetzi;
   if (onTrain) Train.draw(cam);
+  else if (inLetzi) Letzi.draw(cam);
   else if (insideClub) Claus.drawClub();
   else if (State.level.id !== 0 || !Venues.drawStreet(cam)) {
     drawStandardBackdrop(theme, cam);
   }
 
-  if (State.mission===0 && State.mode!=='TOUR') Night.lights();
+  if (State.mission===0 && State.mode!=='TOUR' && !inLetzi) Night.lights();
   if (State.debug) {
     ctx.fillStyle = '#19f58a';
     ctx.fillRect(0, 0, 4, H);
@@ -3490,19 +3567,19 @@ function drawWorld() {
   }
 
   ctx.translate(-cam, 0);
-  if (!onTrain && State.mission===0 && cam<W) Bus.draw();
+  if (!offStreet && State.mission===0 && cam<W) Bus.draw();
   const aftermath=State.level.smash && Smash.previewing();
-  if (!onTrain && !insideClub && State.level.route?.car) {
+  if (!offStreet && !insideClub && State.level.route?.car) {
     const car=State.level.route.car;
     Roadblock.draw(aftermath ? {...car,hp:0,alive:false,destroyedAt:State.runTime-5} : car,cam);
   }
-  if (!onTrain && State.level.smash) Smash.draw(cam,insideClub);
-  if (!onTrain && State.mission===0 && State.mode!=='TOUR' && !insideClub) {
+  if (!offStreet && State.level.smash) Smash.draw(cam,insideClub);
+  if (!offStreet && State.mission===0 && State.mode!=='TOUR' && !insideClub) {
     ctx.save(); ctx.translate(cam,0); StreetEvents.draw(); ctx.restore();
   }
 
   // Mission 2 ends on a river dock so its gunboat is actually afloat.
-  if(!onTrain) drawBossArenaSurface(State.level);
+  if(!offStreet) drawBossArenaSurface(State.level);
 
   // Atmospheric particles stay behind actors and gameplay effects.
   for (const pt of State.particles) if (pt.layer==='ambient') drawParticle(pt);
@@ -3600,6 +3677,7 @@ else if (s.type==='crate') { const im=Art.tile('crate', theme); const size=sprit
   for (const en of State.entities) {
     if (aftermath) continue;
     if (en.kind==='inspector') { Inspectors.draw(en); continue; }
+    if (en.letzi && Letzi.drawActor(en)) continue;
     if (Street.draw(en)) continue;
     if (en.kind==='bodyguard') { Claus.drawGuard(en); continue; }
     if (en.type==='enemy') {
@@ -3716,10 +3794,11 @@ else if (s.type==='crate') { const im=Art.tile('crate', theme); const size=sprit
   }
 
   // player
-  if(!onTrain) Drops.draw();
+  if(!offStreet) Drops.draw();
+  ToiToi.draw();
   const p = Venues.walker(State.player,cam);
   if (p && !State.level.train?.fall && (State.mission!==0 || !Bus.hidden())) {
-    if (!p.inVehicle) {
+    if (!p.inVehicle && !p.riding && !p.hidden) {
       if (State.mission!==0 && p.invuln>0 && Math.floor(p.invuln*20)%2===0) {
         // flicker
       } else {
@@ -3744,6 +3823,7 @@ else if (s.type==='crate') { const im=Art.tile('crate', theme); const size=sprit
 
   // bullets
   for (const b of State.bullets) {
+    if (ToiToi.drawBullet(b) || (inLetzi && Letzi.drawBullet(b))) continue;
     if (Street.drawBullet(b)) continue;
     if (b.kind==='rocket') {
       ctx.fillStyle='#f97316'; ctx.fillRect(b.x,b.y,7,4);
@@ -3782,6 +3862,7 @@ else if (s.type==='crate') { const im=Art.tile('crate', theme); const size=sprit
   }
 
   if(onTrain){ctx.save();ctx.translate(cam,0);Train.foreground();ctx.restore();}
+  if(inLetzi) Letzi.foreground();
   if (State.debug) {
     ctx.strokeStyle='#0f0';
     if (p) ctx.strokeRect(p.x,p.y,p.w,p.h);
@@ -3798,10 +3879,12 @@ else if (s.type==='crate') { const im=Art.tile('crate', theme); const size=sprit
 function drawHUD() {
   if (State.mission===0) {
     Crew.hud();
-    if(Train.active()) { Night.hud(); Train.hud(); return; }
+    if(Train.active()) { Night.hud(); ToiToi.hud(); Train.hud(); return; }
+    if(Letzi.active()) { Night.hud(); ToiToi.hud(); Letzi.hud(); return; }
     Venues.hud();
     Street.hud();
     Night.hud();
+    ToiToi.hud();
     if(Claus.active() && !State.boss.alive && State.boss.deathTimer<.45) {
       ctx.save();
       ctx.globalAlpha=clamp(1-State.boss.deathTimer/.45,0,1);
@@ -4018,6 +4101,8 @@ const PIXEL_FONT = {
   "'":['00100','00100','00000','00000','00000','00000','00000'],
   '(':['00010','00100','01000','01000','01000','00100','00010'],
   ')':['01000','00100','00010','00010','00010','00100','01000'],
+  '<':['00010','00110','01110','11110','01110','00110','00010'],
+  '>':['01000','01100','01110','01111','01110','01100','01000'],
   ' ':['00000','00000','00000','00000','00000','00000','00000']
 };
 
@@ -4138,7 +4223,7 @@ function drawCenterPanel(title, lines, foot) {
 
 function drawTitleChoice(index, y, label) {
   const selected = State.titleMenuIndex === index;
-  const width = 142;
+  const width = Math.max(142, pixelTextWidth(label, 2)+18);
   const x = (W - width) / 2;
   ctx.fillStyle = selected ? '#251327' : 'rgba(10,13,25,0.88)';
   ctx.fillRect(x, y, width, 22);
@@ -4174,7 +4259,13 @@ function drawTitle() {
     align: 'center', scale: 5, color: '#ff9fc8', shadowColor: '#4b1639'
   });
 
-  TITLE_MENU_LABELS.forEach((label, index) => drawTitleChoice(index, 115 + index*27, label));
+  TITLE_MENU_LABELS.forEach((label, index) => drawTitleChoice(index, TITLE_MENU_TOP + index*TITLE_MENU_STEP,
+    index===1 ? '< '+(State.startLevel+1)+' '+START_LEVELS[State.startLevel].name+' >' : label));
+  if (State.titleMenuIndex===1) {
+    ctx.textAlign='center'; ctx.fillStyle='#f8a9cd'; ctx.font='bold 7px monospace';
+    ctx.fillText(START_LEVELS[State.startLevel].place+'  ·  ← → change', W/2, TITLE_MENU_TOP+TITLE_MENU_STEP*4+4);
+    ctx.textAlign='left';
+  }
   ctx.textAlign = 'center';
   ctx.fillStyle = '#d6c9d8';
   ctx.font = '7px monospace';
@@ -4484,6 +4575,8 @@ function render() {
       mode==='TITLE' ? '↑ ↓ Select · Enter Confirm · B Tour · T Jukebox · O Options · M Mute' :
       mode==='PAUSE' ? 'Esc Resume · R Character select · T Jukebox · O Options · M Mute' :
       mode==='OPTIONS' ? '↑ ↓ Select · ← → Adjust · Enter Confirm · T Jukebox · M Mute · Esc Back' :
+      mode==='PLAY' && ToiToi.riding() ? 'TOI-BOT: ← → Walk · X Jump · Z Vulcan · C Flush bomb · ↓ Squat · ↓+X Eject · Esc Pause' :
+      mode==='PLAY' && Letzi.active() ? '← → Move · X Double jump · ↓ Duck · Z/J Attack · C/L Special · ↑ Enter Toi-Toi · Esc Pause · M Mute' :
       mode==='PLAY' && Train.active() ? '← → Move · X/K/Space Double jump · ↓ Duck · Z/J Attack · C/L Special · Esc Pause · M Mute' :
       mode==='BRIEF' && State.mission===0 ? 'Press Enter or Z to start · Esc Back' : defaultControlsHelp;
     if (controlsHelp.textContent !== copy) controlsHelp.textContent = copy;
@@ -4670,10 +4763,11 @@ const RUSTED_CANNON_API = {
       powRescued: State.powRescued,
       kills: State.kills,
       camX: State.camX,
-      route: State.level?.route && !Train.active() ? Street.status() : null,
+      route: State.level?.route && !Train.active() && !Letzi.active() ? Street.status() : null,
+      letzi: Letzi.status(),
       train: Train.status(), attack: Drops.level(),
       night: State.level?.route ? Night.status() : null,
-      events: State.level?.route && !Train.active() ? StreetEvents.status() : null,
+      events: State.level?.route && !Train.active() && !Letzi.active() ? StreetEvents.status() : null,
       renderScale: State.renderScale || 1,
       player: State.player ? {
         x: State.player.x, y: State.player.y, hp: State.player.hp,
@@ -4789,6 +4883,10 @@ function bootLoop(){
       const hero=Number(q.get('hero'));
       if (Number.isInteger(hero) && hero>=1 && hero<=4) State.heroIndex=hero-1;
       Train.start(true);
+    } else if (q.get('stop')==='letzi') {
+      const hero=Number(q.get('hero'));
+      if (Number.isInteger(hero) && hero>=1 && hero<=4) State.heroIndex=hero-1;
+      Letzi.start(true);
     } else if (stop>=0 || between || q.get('tour')==='1') {
       const hero=Number(q.get('hero'));
       if (Number.isInteger(hero) && hero>=1 && hero<=4) State.heroIndex=hero-1;
