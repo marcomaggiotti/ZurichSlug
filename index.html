@@ -190,35 +190,36 @@ window.onerror=function(msg,src,line,col,err){
 
 </script>
 <script src="assets/atlas.js"></script>
-<script src="crew.js?v=40-1"></script>
-<script src="jukebox.js?v=40-1"></script>
-<script src="tunes.js?v=40-1"></script>
-<script src="bus.js?v=40-1"></script>
-<script src="cast.js?v=40-1"></script>
-<script src="entrances.js?v=40-1"></script>
-<script src="fights.js?v=40-1"></script>
-<script src="roadblock.js?v=40-1"></script>
-<script src="furniture.js?v=40-1"></script>
-<script src="smash.js?v=40-1"></script>
-<script src="drops.js?v=40-1"></script>
-<script src="street.js?v=40-1"></script>
-<script src="venues.js?v=40-1"></script>
-<script src="claus.js?v=40-1"></script>
-<script src="moves.js?v=40-1"></script>
-<script src="wardrobe.js?v=40-1"></script>
-<script src="receipt.js?v=40-1"></script>
-<script src="events.js?v=40-1"></script>
-<script src="night.js?v=40-1"></script>
-<script src="railscape.js?v=40-1"></script>
-<script src="carriages.js?v=40-1"></script>
-<script src="inspectors.js?v=40-1"></script>
-<script src="train-sound.js?v=40-1"></script>
-<script src="train.js?v=40-1"></script>
-<script src="toitoi.js?v=40-1"></script>
-<script src="letziscape.js?v=40-1"></script>
-<script src="kurve.js?v=40-1"></script>
-<script src="letzi.js?v=40-1"></script>
-<script src="soundstage.js?v=40-1"></script>
+<script src="crew.js?v=43-1"></script>
+<script src="jukebox.js?v=43-1"></script>
+<script src="tunes.js?v=43-1"></script>
+<script src="bus.js?v=43-1"></script>
+<script src="cast.js?v=43-1"></script>
+<script src="entrances.js?v=43-1"></script>
+<script src="fights.js?v=43-1"></script>
+<script src="roadblock.js?v=43-1"></script>
+<script src="furniture.js?v=43-1"></script>
+<script src="smash.js?v=43-1"></script>
+<script src="drops.js?v=43-1"></script>
+<script src="street.js?v=43-1"></script>
+<script src="venues.js?v=43-1"></script>
+<script src="claus.js?v=43-1"></script>
+<script src="moves.js?v=43-1"></script>
+<script src="wardrobe.js?v=43-1"></script>
+<script src="receipt.js?v=43-1"></script>
+<script src="events.js?v=43-1"></script>
+<script src="night.js?v=43-1"></script>
+<script src="railscape.js?v=43-1"></script>
+<script src="carriages.js?v=43-1"></script>
+<script src="inspectors.js?v=43-1"></script>
+<script src="train-sound.js?v=43-1"></script>
+<script src="train.js?v=43-1"></script>
+<script src="mecha.js?v=43-1"></script>
+<script src="toitoi.js?v=43-1"></script>
+<script src="letziscape.js?v=43-1"></script>
+<script src="kurve.js?v=43-1"></script>
+<script src="letzi.js?v=43-1"></script>
+<script src="soundstage.js?v=43-1"></script>
 <script>
 
 
@@ -244,7 +245,9 @@ const controlsHelp = document.getElementById('help');
 const selectionStatus = document.getElementById('selection-status');
 const defaultControlsHelp = controlsHelp?.textContent;
 canvas.tabIndex = 0;
-const ctx = canvas.getContext('2d');
+// let, not const: crew.js briefly points ctx at an offscreen buffer to
+// pose the panting hero.
+let ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 // ============================================================
@@ -2524,11 +2527,17 @@ function breathe(p,dt) {
   const before=p.breath||0;
   p.breath=before+dt*(.62+2.2*p.effort);
   p.restT=busy?0:(p.restT||0)+dt;
+  // Idle cinematic. Worn out, the hero bends over, hands on knees, and
+  // heaves. Once calm again they glance back over the shoulder and stretch.
+  const tired=!busy && !p.crouch && p.effort>.42 && p.restT>.3;
+  p.bend=busy||p.crouch?0:clamp((p.bend||0)+(tired?dt*2.6:-dt*1.6),0,1);
+  p.calmT=!busy && !p.crouch && p.effort<=.42 && p.bend===0 ? (p.calmT||0)+dt : 0;
   // A short cold puff at the top of each heavy exhale. Zürich, 2 a.m.
-  if (!busy && p.effort>.28 && Math.floor(p.breath+.5)!==Math.floor(before+.5)) {
+  // Bent over, the drawn pant frames bring their own puffs.
+  if (!busy && p.effort>.28 && p.bend<.35 && Math.floor(p.breath+.5)!==Math.floor(before+.5)) {
     const hero=typeof Crew!=='undefined'?Crew.current():null;
-    const tall=hero?.height||34, mx=p.x+p.w/2+p.facing*(5+p.effort*2);
-    for (let i=0;i<3;i++) State.particles.push({x:mx+p.facing*i*1.4,y:p.y+p.h-tall*.80+i*.6,
+    const tall=hero?.height||34, mx=p.x+p.w/2+p.facing*(5+p.effort*2+p.bend*7);
+    for (let i=0;i<3;i++) State.particles.push({x:mx+p.facing*i*1.4,y:p.y+p.h-tall*(.80-.16*p.bend)+i*.6,
       vx:p.facing*(.22+.1*i),vy:-.12-.04*i,gravity:-.004,t:.42+.08*i,life:.5+.08*i,col:'#e8f1ff',s:1+(i>0)});
   }
 }
@@ -4886,7 +4895,7 @@ function bootLoop(){
     } else if (q.get('stop')==='letzi') {
       const hero=Number(q.get('hero'));
       if (Number.isInteger(hero) && hero>=1 && hero<=4) State.heroIndex=hero-1;
-      Letzi.start(true);
+      Letzi.start(true,q.get('part'));
     } else if (stop>=0 || between || q.get('tour')==='1') {
       const hero=Number(q.get('hero'));
       if (Number.isInteger(hero) && hero>=1 && hero<=4) State.heroIndex=hero-1;

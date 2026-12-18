@@ -5,7 +5,7 @@
 // Shoot the head (full damage) or the body (40%). When the head crashes onto
 // the track after a sickle sweep it is dazed and takes 60% extra damage.
 const Kurve=(()=>{
-  const FANS=9, SPACING=13, HEAD=12, SEG=9;
+  const FANS=9, SPACING=21, HEAD=15, SEG=10, LEN=13.5, THICK=10.5;
   const blue='#1d4fb8', sky='#5d8ff0', white='#eef2fb', ink='#0b0d1c', steel='#9aa6bb', dark='#2c3346';
   const fanLook={key:'fan',accent:'#9fd0ff',blue:'#1d4fb8',navy:'#16326e',red:'#f4f6ff',badge:'Z',badgeColor:'#1d4fb8'};
   const capoLook={key:'capo',accent:'#ffd24a',blue:'#262a36',navy:'#14161e',red:'#1d4fb8',badge:'Z',badgeColor:'#1d4fb8'};
@@ -22,7 +22,7 @@ const Kurve=(()=>{
       count:FANS,fans:[],capo:null,segs:[],points:[],dropouts:[],flares:[],
       hammer:{raise:0,slam:0,mark:null,hit:false},sickle:{out:0,dir:-1},
       dazed:0,cue:null,cueT:0,hurt:0,deathT:0,dead:false,done:false,score:0,crowd:1,
-      arms:0,glow:new Array(FANS+1).fill(0)};
+      arms:0,glow:new Array(FANS+1).fill(0),headIn:null,slots:null};
     // The capo and his fans wait on the track in front of the curve.
     b.capo={x:206,y:GROUND_BASE-36,w:18,h:36,facing:-1,alive:true,vx:0,walkPhase:0,hurtT:0,state:'stand',t:0};
     for(let i=0;i<FANS;i++) b.fans.push({x:232+i*15.5,y:GROUND_BASE-34,w:18,h:34,facing:-1,alive:true,
@@ -31,7 +31,7 @@ const Kurve=(()=>{
     // centipede has formed.
     for(let i=0;i<=FANS;i++) {
       const r=i?SEG:HEAD;
-      const e={type:'enemy',kind:'kurve',kurve:true,letzi:true,boss:true,idx:i,x:-99,y:-99,w:r*2,h:r*2,
+      const e={type:'enemy',kind:'kurve',kurve:true,letzi:true,boss:true,idx:i,x:-99,y:-99,w:i?26:r*2,h:r*2,
         alive:true,hp:9999,maxHp:9999,protected:true,action:'boss',onGround:false,facing:-1,score:0,hurtT:0};
       b.segs.push(e);
       State.entities.push(e);
@@ -79,26 +79,27 @@ const Kurve=(()=>{
     let H, T, c1, c2;
     if(m==='hammer') {
       const track=t<.75?px:b.hammer.mark??px;
-      H={x:clamp(track-side*4,40,W-40),y:62+Math.sin(b.t*3)*3};
-      T={x:side>0?W-30:30,y:46};
+      H={x:clamp(track-side*4,40,W-40),y:76+Math.sin(b.t*3)*3};
+      T={x:side>0?W-30:30,y:58};
     } else if(m==='sweep') {
       const s=b.sickle, run=clamp((t-.72)/s.time,0,1);
       const x=t<.72?s.from:lerp(s.from,s.to,run);
-      H={x,y:t<.72?lerp(70,GROUND_BASE-37,ease(t/.72)):GROUND_BASE-37};
+      H={x,y:t<.72?lerp(90,GROUND_BASE-37,ease(t/.72)):GROUND_BASE-37};
       T={x:x-s.dir*120,y:28};
       c1={x:x-s.dir*26,y:H.y-46};c2={x:T.x+s.dir*10,y:T.y+30};
     } else if(m==='crash') {
-      H={x:b.sickle.to,y:GROUND_BASE-HEAD-1};
-      T={x:b.sickle.to-b.sickle.dir*110,y:36};
-      c1={x:H.x-b.sickle.dir*10,y:H.y-60};c2={x:T.x,y:T.y+22};
+      const hx=clamp(b.sickle.to,46,W-46);
+      H={x:hx,y:GROUND_BASE-HEAD-1};
+      T={x:hx-b.sickle.dir*110,y:36};
+      c1={x:hx-b.sickle.dir*10,y:H.y-60};c2={x:T.x,y:T.y+22};
     } else if(m==='enter') {
-      H={x:192,y:lerp(-60,72,ease(clamp(t/1.3,0,1)))};
-      T={x:300,y:lerp(-80,50,ease(clamp(t/1.3,0,1)))};
+      H={x:192,y:lerp(-60,88,ease(clamp(t/1.3,0,1)))};
+      T={x:300,y:lerp(-80,62,ease(clamp(t/1.3,0,1)))};
     } else {
       // Hover or pyro: rear up away from the player, belly sagging.
       const hx=side>0?280:104;
-      H={x:hx+Math.sin(b.t*1.3)*26,y:70+Math.sin(b.t*2.1)*9};
-      T={x:side>0?W-26:26,y:58+Math.sin(b.t*1.7)*6};
+      H={x:hx+Math.sin(b.t*1.3)*26,y:90+Math.sin(b.t*2.1)*9};
+      T={x:side>0?W-26:26,y:70+Math.sin(b.t*1.7)*6};
     }
     if(!c1) c1={x:lerp(H.x,T.x,.38),y:GROUND_BASE-26};
     if(!c2) c2={x:lerp(H.x,T.x,.7),y:GROUND_BASE-30};
@@ -141,7 +142,7 @@ const Kurve=(()=>{
       b.len=hard()?2.1:2.6;
       b.dazed=b.len;
       State.shake=6;AudioFX.explode(1.1);
-      burst(b.sickle.to,GROUND_BASE-4,16,'#ffd27a');
+      burst(clamp(b.sickle.to,46,W-46),GROUND_BASE-4,16,'#ffd27a');
       b.cue={text:'ATTACK!',color:'#ffd24a'};b.cueT=b.len;
       caption('De Capo isch am Bode! Druff!', Crew.current().name, 1.5);
     } else if(m==='pyro') {
@@ -224,27 +225,44 @@ const Kurve=(()=>{
     }
     if(b.stage==='gather' && b.st>2.3) {b.stage='signal';b.st=0;caption('Allez! Jetzt!', 'CAPO', 1.2);AudioFX.alarm();}
     if(b.stage==='signal') {
-      if(b.st>.45 && c.state==='stand') {c.state='leap';c.t=0;c.from={x:c.x,y:c.y};AudioFX.jump();}
+      if(b.st>.45 && c.state==='stand') {
+        // Fix the slots the fans will fill: the creature's opening pose.
+        const side=State.player && mid(State.player)>192?-1:1, hx=side>0?280:104, tx=side>0?W-26:26;
+        b.H={x:hx,y:92};b.T={x:tx,y:70};
+        b.C1={x:lerp(hx,tx,.38),y:GROUND_BASE-26};b.C2={x:lerp(hx,tx,.7),y:GROUND_BASE-30};
+        b.count=FANS;b.slots=spine();
+        c.state='leap';c.t=0;c.from={x:c.x,y:c.y};AudioFX.jump();
+      }
       if(c.state==='leap') {
-        c.t+=dt;const t=clamp(c.t/.7,0,1);
-        c.x=lerp(c.from.x,192,t);c.y=lerp(c.from.y,-70,t)-60*Math.sin(t*Math.PI);
-        if(t>=1) {c.state='gone';b.stage='leap';b.st=0;}
+        // The capo flips up and lands where the head will be.
+        c.t+=dt;const t=clamp(c.t/.8,0,1), to=b.slots[0];
+        c.x=lerp(c.from.x,to.x-9,t);c.y=lerp(c.from.y,to.y-18,t)-70*Math.sin(t*Math.PI);
+        if(t>=1) {
+          c.state='gone';b.stage='leap';b.st=0;b.count=0;b.headIn=.001;b.points=b.slots;
+          burst(to.x,to.y,14,'#9fd0ff');explosionBurst(to.x,to.y,.6,'#e9eefc');
+          State.shake=4;AudioFX.heavy();
+        }
       }
     }
     if(b.stage==='leap') {
+      b.headIn=Math.min(1,b.headIn+dt/.35);
       for(const f of b.fans) {
-        const at=.22+f.i*.2;
+        const at=.35+f.i*.2, to=b.slots[f.i+1];
         if(f.state==='stand' && b.st>at) {f.state='leap';f.t=0;f.from={x:f.x,y:f.y};AudioFX.jump();}
         if(f.state==='leap') {
+          // Jump, curl into a shell mid-air and lock on behind the last one.
           const t=clamp(f.t/.62,0,1);
-          f.x=lerp(f.from.x,192+(f.i-4)*6,t);f.y=lerp(f.from.y,-40,t)-50*Math.sin(t*Math.PI);
-          f.curl=clamp((t-.35)/.4,0,1);
-          if(t>=1) {f.state='gone';burst(f.x,8,5,sky);}
+          f.x=lerp(f.from.x,to.x-f.w/2,t);f.y=lerp(f.from.y,to.y-f.h/2,t)-46*Math.sin(t*Math.PI);
+          f.curl=clamp((t-.25)/.45,0,1);
+          if(t>=1) {
+            f.state='gone';b.count=f.i+1;b.glow[f.i+1]=.12;
+            burst(to.x,to.y,6,'#e9eefc');AudioFX.dent();State.shake=Math.max(State.shake||0,2);
+          }
         }
       }
-      if(b.fans.every(f=>f.state==='gone') && b.st>2.4) {
-        b.stage='form';b.st=0;b.mode='enter';b.modeT=0;
-        b.H={x:192,y:-60};b.T={x:300,y:-80};b.C1={x:220,y:-70};b.C2={x:270,y:-75};
+      if(b.fans.every(f=>f.state==='gone') && b.st>.35+FANS*.2+.9) {
+        b.stage='form';b.st=0;b.mode='hover';b.modeT=0;b.count=FANS;
+        caption('Allez Züri! Nie usenand!', 'CAPO', 1.4);AudioFX.alarm();
       }
     }
     if(b.stage==='form') {
@@ -321,6 +339,7 @@ const Kurve=(()=>{
     if(b.stage==='gather'||b.stage==='signal'||b.stage==='leap'||b.stage==='form') intro(dt);
     else if(b.stage==='fight') fight(dt);
     else if(b.stage==='dying') dying(dt);
+    if(b.stage==='leap' && b.slots) place();
     if(b.stage==='form'||b.stage==='fight'||b.stage==='dying') {
       if(b.stage!=='dying' || b.count>0) pose(dt);
       b.points=spine();
@@ -347,8 +366,7 @@ const Kurve=(()=>{
     for(let i=0;i<b.segs.length;i++) {
       const s=b.segs[i], pt=b.points[i];
       if(!pt || !s.alive) continue;
-      const r=i?SEG:HEAD;
-      s.x=pt.x-r;s.y=pt.y-r;s.facing=b.H.x>b.points[Math.min(1,b.points.length-1)].x?1:-1;
+      s.x=pt.x-s.w/2;s.y=pt.y-s.h/2;s.facing=b.H.x>b.points[Math.min(1,b.points.length-1)].x?1:-1;
     }
   }
   function contact() {
@@ -383,155 +401,347 @@ const Kurve=(()=>{
   }
 
   // -- Art ---------------------------------------------------------------------
+  // Drawn as vectors on the high resolution canvas, Ouroboros style: a chain
+  // of glossy white capsules banded in club blue, each on a pair of gold
+  // jointed legs with red claws, a steel lion head with the capo riding it,
+  // and two gold arms swinging a sledgehammer and a sickle. Shading is laid in
+  // screen space so the light always falls from the floodlights above.
+  const gold='#d7a23c', goldLite='#ffe08a', goldDark='#8a5a1c', claw='#d8262f';
   const disc=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
-  // Fans are drawn with the street thugs' sprites: bomber jacket, track
-  // suit, hoodie and punk, each with a blue and white scarf. The capo is
-  // the bald bouncer with a megaphone.
+  function topLit(y,r,stops) {
+    const f=ctx.createLinearGradient(0,y-r,0,y+r);
+    stops.forEach((c,i)=>f.addColorStop(i/(stops.length-1),c));
+    return f;
+  }
+  // The fans are ZFC ultras from the character sheet (beanie and hoodie,
+  // pink mohawk and striped top), the capo is the bald bouncer with a
+  // megaphone. Fans who rush in use their running frame.
   function drawFan(f,look,raised) {
     const capo=look===capoLook;
-    const actor={kind:capo?'bouncer':'thug',variant:capo?0:f.i%4,x:f.x,y:f.y,w:f.w,h:f.h,
+    const actor={kind:capo?'bouncer':'shopper',variant:capo?0:8+f.i%4,x:f.x,y:f.y,w:f.w,h:f.h,
       facing:f.facing||-1,alive:f.alive!==false,deadT:f.deadT??.65,vx:f.vx||0,walkPhase:f.walkPhase||0,
-      hurtT:0,punch:raised&&!capo&&f.i%2?1:0};
+      hurtT:0,run:!capo&&(!!f.vx||(raised&&f.i%2===1))};
     if(!Cast.draw(actor)) {disc(mid(f),f.y+f.h/2,8,look.blue);return;}
     if(!actor.alive) return;
     const x=Math.round(mid(f)), top=Math.round(f.y+f.h), dir=actor.facing;
-    const neck=top-(capo?30:27);
-    // Scarf around the neck with a loose end.
-    ctx.fillStyle=ink;ctx.fillRect(x-5,neck-1,10,4);
-    for(let k=0;k<4;k++){ctx.fillStyle=k%2?white:blue;ctx.fillRect(x-4.5+k*2.3,neck,2.3,2.4);}
-    ctx.fillStyle=blue;ctx.fillRect(x-dir*3,neck+2,2,6);ctx.fillStyle=white;ctx.fillRect(x-dir*3,neck+4,2,1.4);
+    if(capo) scarf(x,top-30,dir);
     if(raised && !capo && !(f.i%2)) {
       // Scarf held high over the head.
-      const y=top-41-Math.sin(b.t*11+f.i)*1.2;
+      const y=top-42-Math.sin(b.t*11+f.i)*1.2;
       ctx.fillStyle=ink;ctx.fillRect(x-9,y-1,18,4.4);
       for(let k=0;k<6;k++){ctx.fillStyle=k%2?white:blue;ctx.fillRect(x-8.5+k*2.85,y,2.85,2.6);}
       ctx.fillStyle='#e8b48a';ctx.fillRect(x-10,y,2,3);ctx.fillRect(x+8,y,2,3);
     }
   }
-  function ball(x,y,r,ang,i,glow) {
-    // A curled-up fan: blue hoodie, white scarf rings, two kicking legs.
-    const legPhase=b.t*14+i*1.3;
-    ctx.save();ctx.translate(x,y);ctx.rotate(ang);
-    for(const side of [-1,1]) {
-      const kick=Math.sin(legPhase+(side>0?Math.PI:0))*3;
-      ctx.strokeStyle=ink;ctx.lineWidth=2.6;ctx.lineCap='round';
-      ctx.beginPath();ctx.moveTo(side*4,r-3);ctx.lineTo(side*6+kick,r+5);ctx.lineTo(side*8+kick,r+6);ctx.stroke();
-      ctx.strokeStyle='#3a4a7a';ctx.lineWidth=1.4;
-      ctx.beginPath();ctx.moveTo(side*4,r-3);ctx.lineTo(side*6+kick,r+5);ctx.stroke();
+  function scarf(x,neck,dir) {
+    ctx.fillStyle=ink;ctx.fillRect(x-5,neck-1,10,4);
+    for(let k=0;k<4;k++){ctx.fillStyle=k%2?white:blue;ctx.fillRect(x-4.5+k*2.3,neck,2.3,2.4);}
+    ctx.fillStyle=blue;ctx.fillRect(x-dir*3,neck+2,2,6);ctx.fillStyle=white;ctx.fillRect(x-dir*3,neck+4,2,1.4);
+  }
+
+  // One body segment. a is the spine angle, belly the side the legs hang on.
+  function leg(hx,hy,tx,ty,nx,ny,swing,far) {
+    // Hip → knee pushes out from the belly and forward, knee → claw drops.
+    const kx=hx+nx*8-tx*(3+swing), ky=hy+ny*8-ty*(3+swing);
+    const fx=kx+nx*7+tx*(5-swing*.6)+ (far?0:0), fy=ky+ny*7+ty*(5-swing*.6)+Math.max(0,ny)*2;
+    if(Mecha.ready()) {
+      const f=far?'_far':'';
+      Mecha.limb('kthigh'+f,hx,hy,kx,ky,8.6,'x');
+      Mecha.limb('kshin'+f,kx,ky,fx,fy,8.6,'x');
+      Mecha.part('kball'+f,kx,ky);Mecha.part('kball'+f,hx,hy);
+      return;
     }
-    disc(0,0,r+1.2,ink);
-    disc(0,0,r,blue);
-    ctx.save();ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.clip();
-    ctx.fillStyle=white;ctx.fillRect(-r,-2.5,r*2,2.4);ctx.fillRect(-r,2.6,r*2,1.6);
-    ctx.fillStyle='#0f2a6a';ctx.fillRect(-r,r*.45,r*2,r);
-    ctx.fillStyle='#ffffff30';ctx.beginPath();ctx.arc(-r*.3,-r*.35,r*.6,0,Math.PI*2);ctx.fill();
-    ctx.restore();
-    // A face peeks out of the hood.
-    disc(r*.15,-r*.55,2.6,'#f1c9a5');
-    ctx.fillStyle=ink;ctx.fillRect(r*.15-1.5,-r*.62,1,1);ctx.fillRect(r*.15+.6,-r*.62,1,1);
-    if(i%3===1) {
-      // Scarf flag streaming out of every third fan.
-      const w=Math.sin(b.t*9+i)*2;
-      ctx.fillStyle=white;ctx.fillRect(-2,-r-6,1.2,6);
-      ctx.fillStyle=blue;ctx.beginPath();ctx.moveTo(-1,-r-6);ctx.lineTo(9,-r-5+w);ctx.lineTo(-1,-r-2);ctx.fill();
-      ctx.fillStyle=white;ctx.fillRect(1,-r-5+w*.5,4,1);
+    const c=far?['#6e4a1c','#9c6f2a','#c99a4a']:[goldDark,gold,goldLite];
+    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.strokeStyle=ink;ctx.lineWidth=5.2;
+    ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(kx,ky);ctx.lineTo(fx,fy);ctx.stroke();
+    ctx.strokeStyle=c[1];ctx.lineWidth=3.4;
+    ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(kx,ky);ctx.stroke();
+    ctx.strokeStyle=c[0];ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(kx,ky);ctx.lineTo(fx,fy);ctx.stroke();
+    ctx.strokeStyle=c[2];ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(hx,hy-.8);ctx.lineTo(kx,ky-.8);ctx.stroke();
+    // Red claw at the end of the shin, pointing on along it.
+    const dx=fx-kx, dy=fy-ky, l=Math.hypot(dx,dy)||1, ux=dx/l, uy=dy/l;
+    ctx.fillStyle=ink;ctx.beginPath();
+    ctx.moveTo(fx-uy*3.4-ux,fy+ux*3.4-uy);ctx.lineTo(fx+ux*6.5,fy+uy*6.5);ctx.lineTo(fx+uy*3.4-ux,fy-ux*3.4-uy);ctx.fill();
+    ctx.fillStyle=far?'#8a1820':claw;ctx.beginPath();
+    ctx.moveTo(fx-uy*2.3,fy+ux*2.3);ctx.lineTo(fx+ux*5.2,fy+uy*5.2);ctx.lineTo(fx+uy*2.3,fy-ux*2.3);ctx.fill();
+    disc(fx+ux*1.2-uy*.8,fy+uy*1.2+ux*.8,.8,'#ff9a9a');
+    // White ball joints.
+    for(const [x,y,r] of [[kx,ky,2.3],[hx,hy,2]]) {
+      disc(x,y,r+.9,ink);disc(x,y,r,far?'#9aa6bb':white);disc(x-.6,y-.7,r*.45,'#ffffff');
     }
+  }
+  function capsule(x,y,a,glow,spin=0) {
+    if(Mecha.ready()) {
+      const turn=((a+spin)/(Math.PI*2)%1+1)%1;
+      Mecha.part('seg'+(Math.round(turn*32)%32),x,y);
+      if(glow>0) {
+        const f=ctx.createRadialGradient(x,y,0,x,y,LEN);
+        f.addColorStop(0,'#ff5a2a'+(glow>.2?'cc':'66'));f.addColorStop(1,'#ff5a2a00');
+        ctx.fillStyle=f;ctx.fillRect(x-LEN,y-LEN,LEN*2,LEN*2);
+      }
+      return;
+    }
+    const base=ctx.getTransform();
+    ctx.save();
+    ctx.translate(x,y);ctx.rotate(a+spin);
+    ctx.beginPath();ctx.roundRect(-LEN,-THICK,LEN*2,THICK*2,THICK);
+    ctx.setTransform(base);
+    ctx.lineWidth=2.4;ctx.strokeStyle=ink;ctx.stroke();
+    ctx.clip();
+    ctx.fillStyle=topLit(y,THICK+4,['#ffffff','#eef3fb','#c3d0e6','#7b8db0','#4a5a80']);
+    ctx.fillRect(x-LEN-6,y-LEN-6,LEN*2+12,LEN*2+12);
+    // Club blue bands and the seams between the plates.
+    ctx.translate(x,y);ctx.rotate(a+spin);
+    ctx.fillStyle=blue;ctx.fillRect(-4,-THICK-1,8,THICK*2+2);
+    ctx.fillStyle='#14347e';ctx.fillRect(2.8,-THICK-1,1.2,THICK*2+2);
+    ctx.setTransform(base);
+    // Shade the underside, then the floodlight gloss along the top.
+    ctx.fillStyle=topLit(y,THICK+3,['#00000000','#00000000','#0a123066']);
+    ctx.fillRect(x-LEN-6,y-LEN-6,LEN*2+12,LEN*2+12);
+    ctx.fillStyle='#ffffffcc';
+    ctx.beginPath();ctx.ellipse(x-1,y-THICK*.55,6.5,1.6,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ffffff55';
+    ctx.beginPath();ctx.ellipse(x-1,y-THICK*.4,11,3,0,0,Math.PI*2);ctx.fill();
     if(glow>0) {
-      const f=ctx.createRadialGradient(0,0,0,0,0,r+6);
+      const f=ctx.createRadialGradient(x,y,0,x,y,LEN);
       f.addColorStop(0,'#ff5a2a'+(glow>.2?'cc':'66'));f.addColorStop(1,'#ff5a2a00');
-      ctx.fillStyle=f;ctx.fillRect(-r-6,-r-6,2*r+12,2*r+12);
-      ctx.fillStyle='#ffd24a';ctx.fillRect(-1,-r-3,2,3);
+      ctx.fillStyle=f;ctx.fillRect(x-LEN,y-LEN,LEN*2,LEN*2);
     }
     ctx.restore();
   }
-  function head(x,y,dir) {
+  function joint(x,y) {
+    if(Mecha.part('kjoint',x,y)) return;
+    disc(x,y,6.2,ink);
+    ctx.fillStyle=topLit(y,6,['#c3ccdc','#5a6580','#262c3e']);
+    ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+  }
+  function segment(pt,prev,i,belly,glow) {
+    const a=pt.ang;
+    const tx=Math.cos(a), ty=Math.sin(a), nx=-ty*belly, ny=tx*belly;
+    const swing=Math.sin(b.t*9-i*.9)*2.6;
+    // Far legs behind, near legs in front of them, both under the shell.
+    leg(pt.x+nx*(THICK-3)+tx*5,pt.y+ny*(THICK-3)+ty*5,tx,ty,nx,ny,-swing,true);
+    leg(pt.x+nx*(THICK-2)-tx*4,pt.y+ny*(THICK-2)-ty*4,tx,ty,nx,ny,swing,false);
+    if(prev) joint((pt.x+prev.x)/2,(pt.y+prev.y)/2);
+    capsule(pt.x,pt.y,a,glow);
+  }
+
+  // Sledgehammer and sickle, drawn at the hand pointing along +y.
+  function hammerTool() {
+    if(Mecha.part('hammer',0,0)) return;
+    ctx.fillStyle=ink;ctx.fillRect(-2.4,-4,4.8,30);
+    ctx.fillStyle='#7a5230';ctx.fillRect(-1.4,-4,2.8,30);
+    ctx.fillStyle='#a8784a';ctx.fillRect(-1.4,-4,1,30);
+    for(let y=0;y<10;y+=2.5){ctx.fillStyle=blue;ctx.fillRect(-1.6,y,3.2,1.4);}
+    ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(-13,23,26,16,2);ctx.fill();
+    ctx.fillStyle=topLit(31,8,['#f2f5fb','#aab4c6','#5b6478']);ctx.beginPath();ctx.roundRect(-12,24,24,14,1.5);ctx.fill();
+    ctx.fillStyle=blue;ctx.fillRect(-12,28,24,4);ctx.fillStyle=white;ctx.fillRect(-12,29.4,24,1);
+    ctx.fillStyle='#ffffffaa';ctx.fillRect(-11,25,22,1);
+    ctx.fillStyle='#3a4256';ctx.fillRect(-14,24,2,14);ctx.fillRect(12,24,2,14);
+    for(const x of [-9,9]) for(const y of [26,35]) disc(x,y,.8,'#2c3346');
+  }
+  function sickleTool(dir) {
+    if(Mecha.ready()) {ctx.save();ctx.scale(dir,1);Mecha.part('sickle',0,0);ctx.restore();return;}
+    ctx.fillStyle=ink;ctx.fillRect(-2.2,-3,4.4,15);
+    ctx.fillStyle='#b8282f';ctx.fillRect(-1.3,-3,2.6,15);
+    for(let y=-2;y<11;y+=2){ctx.fillStyle='#6e1218';ctx.fillRect(-1.3,y,2.6,.7);}
+    ctx.fillStyle=steel;ctx.fillRect(-2.6,10,5.2,3);
+    // Crescent blade sweeping out ahead of the hand.
+    ctx.save();ctx.scale(dir,1);
+    const blade=()=>{ctx.beginPath();ctx.arc(14,14,22,Math.PI*1.05,Math.PI*1.95);ctx.arc(17,10,16.5,Math.PI*1.9,Math.PI*1.08,true);ctx.closePath();};
+    blade();ctx.lineWidth=2.6;ctx.strokeStyle=ink;ctx.stroke();
+    const f=ctx.createLinearGradient(0,-10,0,16);f.addColorStop(0,'#e8fbff');f.addColorStop(.45,'#7fb0bb');f.addColorStop(1,'#2d5560');
+    ctx.fillStyle=f;blade();ctx.fill();
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(14,14,21,Math.PI*1.15,Math.PI*1.7);ctx.stroke();
+    ctx.restore();
+  }
+  // A gold arm: armoured upper arm and forearm with white ball joints.
+  function bone(x1,y1,x2,y2,w,c) {
+    if(Mecha.ready()) {Mecha.limb((w>6.5?'kup':'kfore')+(c[1]===gold?'':'_far'),x1,y1,x2,y2,22,'x');return;}
+    const a=Math.atan2(y2-y1,x2-x1), l=Math.hypot(x2-x1,y2-y1);
+    ctx.save();ctx.translate(x1,y1);ctx.rotate(a);
+    ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(-2,-w/2-1.2,l+4,w+2.4,w/2);ctx.fill();
+    const f=ctx.createLinearGradient(0,-w/2,0,w/2);f.addColorStop(0,c[2]);f.addColorStop(.45,c[1]);f.addColorStop(1,c[0]);
+    ctx.fillStyle=f;ctx.beginPath();ctx.roundRect(-1,-w/2,l+2,w,w/2.2);ctx.fill();
+    ctx.fillStyle=c[0];ctx.fillRect(l*.35,-w/2,1,w);ctx.fillRect(l*.7,-w/2,1,w);
+    ctx.restore();
+  }
+  function arm(sx,sy,ex,ey,dir,tool,raise,far) {
+    const elbow={x:(sx+ex)/2+dir*7,y:(sy+ey)/2-9};
+    const c=far?['#6e4a1c','#9c6f2a','#c99a4a']:[goldDark,gold,goldLite];
+    bone(sx,sy,elbow.x,elbow.y,7,c);
+    bone(elbow.x,elbow.y,ex,ey,6,c);
+    for(const [x,y,r] of [[sx,sy,3.6],[elbow.x,elbow.y,3]]) {
+      if(Mecha.part('kball_l'+(far?'_far':''),x,y,0,r/3.6,r/3.6)) continue;
+      disc(x,y,r+1,ink);disc(x,y,r,far?'#9aa6bb':white);disc(x-.8,y-.9,r*.4,'#fff');
+    }
+    ctx.save();ctx.translate(ex,ey);ctx.rotate(raise);
+    if(tool==='hammer') hammerTool(); else sickleTool(dir);
+    if(Mecha.part('claw'+(far?'_far':''),0,0)) {ctx.restore();return;}
+    // Three-fingered claw closed around the handle.
+    ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(-4.4,-4,8.8,7,2);ctx.fill();
+    ctx.fillStyle=far?'#9c6f2a':gold;ctx.beginPath();ctx.roundRect(-3.4,-3,6.8,5,1.6);ctx.fill();
+    ctx.fillStyle=claw;ctx.fillRect(-3.6,1.4,1.6,2.4);ctx.fillRect(2,1.4,1.6,2.4);
+    ctx.restore();
+  }
+  function drawArms(pts,belly) {
+    if(!pts[1] || b.arms<=0) return null;
+    const s=pts[1], h=pts[0], dir=h.x>=s.x?1:-1, a=b.arms;
+    const hm=b.hammer, sk=b.sickle;
+    const sh={x:s.x+dir*2,y:s.y-3};
+    // Hammer: raised overhead, then smashed onto its mark.
+    let hx=s.x+dir*20*a, hy=s.y+6*a, raise=-dir*.35*a;
+    if(b.mode==='hammer' && hm.mark!=null) {
+      if(!hm.done) {hx=lerp(hx,hm.mark,.4);hy=s.y-20;raise=Math.PI*.95*hm.raise*dir;}
+      else {hx=hm.mark;hy=GROUND_BASE-38;raise=0;}
+    } else if(b.mode==='hammer') {hy=s.y-10*hm.raise;raise=Math.PI*.8*hm.raise*dir;}
+    const hammer=()=>arm(sh.x-dir*3,sh.y,hx,hy,dir,'hammer',raise,true);
+    // Sickle: held low and ready, then thrust forward at shoulder height.
+    let kx=s.x+dir*8*a, ky=s.y+14*a, kr=-dir*.4*a;
+    if(b.mode==='sweep') {
+      const out=sk.out;
+      kx=lerp(kx,b.H.x+sk.dir*6,out);ky=lerp(ky,GROUND_BASE-46,out);kr=lerp(kr,-sk.dir*Math.PI*.42,out);
+    }
+    const sickle=()=>arm(sh.x+dir*3,sh.y+2,kx,ky,b.mode==='sweep'?sk.dir:dir,'sickle',kr,false);
+    return {hammer,sickle};
+  }
+  // Steel lion head with a blue mane, red eyes and the capo in the saddle.
+  function head(x,y,dir,tilt) {
     const dazed=b.mode==='crash' && b.stage==='fight';
-    const angry=b.mode==='hammer'||b.mode==='sweep';
-    ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
-    disc(0,0,HEAD+1.4,ink);
-    disc(0,0,HEAD,'#262a36');
-    // Bucket hat in club blue, sunglasses, a grin and the megaphone jaw.
-    ctx.fillStyle=blue;ctx.beginPath();ctx.ellipse(0,-HEAD+3,HEAD+3,4,0,0,Math.PI*2);ctx.fill();
-    ctx.fillRect(-8,-HEAD-4,16,7);ctx.fillStyle=white;ctx.fillRect(-8,-HEAD+1,16,1.4);
-    disc(3,1,7.5,'#f1c9a5');
-    ctx.fillStyle=ink;ctx.fillRect(-1,-3,11,3.4);
-    ctx.fillStyle=angry?'#ff3a3a':dazed?'#ffd24a':'#5d8ff0';ctx.fillRect(1,-2.4,3,1.6);ctx.fillRect(6,-2.4,3,1.6);
-    // Megaphone.
-    ctx.fillStyle='#e9e3d0';ctx.beginPath();ctx.moveTo(6,4);ctx.lineTo(19,-1);ctx.lineTo(19,13);ctx.lineTo(6,8);ctx.closePath();ctx.fill();
-    ctx.fillStyle='#d8262f';ctx.fillRect(18,-1,2.5,14);
-    ctx.fillStyle=ink;ctx.fillRect(4,4,3,4);
-    if(angry && Math.floor(b.t*10)%2) {ctx.fillStyle='#fff6';for(let k=0;k<3;k++)ctx.fillRect(23+k*3,2+k*2-k,1.5,6-k*2);}
+    const angry=b.mode==='hammer'||b.mode==='sweep'||b.mode==='pyro';
+    const open=(angry?.6+.4*Math.abs(Math.sin(b.t*9)):.15+.1*Math.sin(b.t*3))*(dazed?.3:1);
+    const pop=b.headIn==null?1:b.headIn<1?.5+.5*Math.sin(b.headIn*Math.PI*.5)+Math.sin(b.headIn*Math.PI)*.25:1;
+    ctx.save();ctx.translate(x,y);ctx.scale(dir*1.3*pop,1.3*pop);ctx.rotate(tilt);
+    if(Mecha.ready()) {
+      // Pixel-art lion: jaw on its hinge, the throat glow, the skull and
+      // mane, the eye in the mood colour, then the capo in the saddle.
+      Mecha.part('jaw',4,4,open*.45);
+      const m=ctx.createRadialGradient(12,5,0,12,5,9);m.addColorStop(0,angry?'#ffb43a':'#7a1420');m.addColorStop(1,'#3a0610');
+      ctx.fillStyle=m;ctx.beginPath();ctx.moveTo(4,2);ctx.lineTo(21,2);ctx.lineTo(19,4+open*7);ctx.lineTo(4,6);ctx.fill();
+      Mecha.part('lion',0,0);
+      const mood=dazed?'dazed':angry?'angry':'calm', eye=dazed?'#ffd24a':angry?'#ff3a2a':'#ff5a5a';
+      Mecha.part('eye_'+mood,11,-5.2);
+      ctx.save();ctx.globalCompositeOperation='lighter';
+      const g=ctx.createRadialGradient(11,-5,0,11,-5,angry?9:6);g.addColorStop(0,eye+'aa');g.addColorStop(1,eye+'00');
+      ctx.fillStyle=g;ctx.fillRect(1,-15,20,20);ctx.restore();
+      if(b.stage!=='dying' && b.capo?.state!=='fall') {
+        ctx.save();ctx.beginPath();ctx.rect(-40,-80,80,69.6);ctx.clip();
+        rider(dazed,angry);
+        ctx.restore();
+      }
+      if(angry && Math.floor(b.t*10)%2) {ctx.fillStyle='#ffffff66';for(let k=0;k<3;k++)ctx.fillRect(30+k*3.4,-1+k*2-k,1.5,7-k*2);}
+      ctx.restore();
+      if(dazed) {
+        for(let n=0;n<3;n++) {
+          const a=b.t*7+n*2.094, sx=x+11*Math.cos(a), sy=y-HEAD-12+3*Math.sin(a);
+          ctx.fillStyle='#ffce54';ctx.fillRect(sx-2,sy,5,1);ctx.fillRect(sx,sy-2,1,5);
+        }
+      }
+      return;
+    }
+    // Mane: blue and white plates fanned out behind the skull.
+    for(let k=0;k<7;k++) {
+      const ang=Math.PI*(.62+k*.13)+Math.sin(b.t*4+k)*.04, len=19+(k%2?-3:2);
+      const bx=-3, by=0, cx=Math.cos(ang), cy=Math.sin(ang);
+      const tipx=bx+cx*len, tipy=by+cy*len;
+      ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(bx-cy*6,by+cx*6);ctx.lineTo(tipx+cx*1.5,tipy+cy*1.5);ctx.lineTo(bx+cy*6,by-cx*6);ctx.fill();
+      ctx.fillStyle=k%2?white:blue;ctx.beginPath();ctx.moveTo(bx-cy*4.6,by+cx*4.6);ctx.lineTo(tipx,tipy);ctx.lineTo(bx+cy*4.6,by-cx*4.6);ctx.fill();
+      ctx.fillStyle=k%2?'#b8c6e0':sky;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(tipx,tipy);ctx.lineTo(bx+cy*4.6,by-cx*4.6);ctx.fill();
+    }
+    // The capo rides behind the skull with his megaphone.
+    if(b.stage!=='dying' && b.capo?.state!=='fall') rider(dazed,angry);
+    // Lower jaw, hinged under the ear.
+    ctx.save();ctx.translate(4,4);ctx.rotate(open*.45);
+    ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(-3,-2);ctx.lineTo(19,0);ctx.lineTo(17,7);ctx.lineTo(-2,6);ctx.closePath();ctx.fill();
+    ctx.fillStyle=topLit(2,5,['#dfe6f2','#8f9bb4','#4a5470']);
+    ctx.beginPath();ctx.moveTo(-2,-1);ctx.lineTo(18,1);ctx.lineTo(16,5.6);ctx.lineTo(-1,5);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff';for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(5+k*3.4,0);ctx.lineTo(6.6+k*3.4,-3);ctx.lineTo(8.2+k*3.4,.2);ctx.fill();}
+    ctx.restore();
+    // Throat glow behind the teeth.
+    const m=ctx.createRadialGradient(12,5,0,12,5,9);m.addColorStop(0,angry?'#ffb43a':'#7a1420');m.addColorStop(1,'#3a0610');
+    ctx.fillStyle=m;ctx.beginPath();ctx.moveTo(4,2);ctx.lineTo(21,2);ctx.lineTo(19,4+open*7);ctx.lineTo(4,6);ctx.fill();
+    // Skull and muzzle.
+    ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(2,-3,15,13,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(4,-12);ctx.lineTo(20,-8);ctx.lineTo(26,-3);ctx.lineTo(25,3.5);ctx.lineTo(4,4.5);ctx.fill();
+    ctx.fillStyle=topLit(-4,14,['#ffffff','#e6ecf6','#a9b6cf','#5d6b8c']);
+    ctx.beginPath();ctx.ellipse(2,-3,13.6,11.6,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(5,-10.8);ctx.lineTo(19.5,-7);ctx.lineTo(24.6,-2.6);ctx.lineTo(23.8,2.4);ctx.lineTo(5,3.3);ctx.fill();
+    // Upper fangs.
+    ctx.fillStyle='#fff';
+    for(let k=0;k<5;k++){ctx.beginPath();ctx.moveTo(6+k*3.6,2.6);ctx.lineTo(7.7+k*3.6,6+(k===0||k===4?1.6:0));ctx.lineTo(9.4+k*3.6,2.6);ctx.fill();}
+    ctx.fillStyle=ink;for(let k=0;k<6;k++) ctx.fillRect(6+k*3.6,2.4,.6,1.4);
+    // Brow plate in club blue, a ridge of rivets, the nose.
+    ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(-6,-13);ctx.lineTo(16,-10);ctx.lineTo(18,-6);ctx.lineTo(2,-6.5);ctx.fill();
+    ctx.fillStyle=blue;ctx.beginPath();ctx.moveTo(-5,-12);ctx.lineTo(15.4,-9.4);ctx.lineTo(16.4,-7);ctx.lineTo(2,-7.4);ctx.fill();
+    ctx.fillStyle=sky;ctx.fillRect(-4,-11.8,18,1);
+    for(let k=0;k<4;k++) disc(-1+k*4.4,-12+k*.6,.7,'#cfd8ec');
+    disc(24.6,-2.8,2.2,ink);disc(24.2,-3.2,1,'#4a5470');
+    // Eye: a glowing slit under the brow.
+    const eye=dazed?'#ffd24a':angry?'#ff2a2a':'#ff5a5a';
+    const g=ctx.createRadialGradient(11,-5,0,11,-5,7);g.addColorStop(0,eye+'cc');g.addColorStop(1,eye+'00');
+    ctx.fillStyle=g;ctx.fillRect(4,-12,14,14);
+    ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(6,-6.8);ctx.lineTo(15.6,-6.4);ctx.lineTo(13,-3.4);ctx.lineTo(7,-4);ctx.fill();
+    ctx.fillStyle=eye;ctx.beginPath();ctx.moveTo(7.4,-6);ctx.lineTo(14.4,-5.8);ctx.lineTo(12.6,-4.2);ctx.lineTo(8,-4.6);ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillRect(12,-5.8,1.2,1);
+    // Cheek armour and whisker vents.
+    ctx.fillStyle='#5d6b8c';for(let k=0;k<3;k++) ctx.fillRect(14+k*2.6,-1.4+k*.3,1.6,.7);
+    ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.ellipse(-2,-9,6,1.6,-.15,0,Math.PI*2);ctx.fill();
+    // Ear plate.
+    ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(-8,-10);ctx.lineTo(-4,-19);ctx.lineTo(1,-11);ctx.fill();
+    ctx.fillStyle=blue;ctx.beginPath();ctx.moveTo(-6.6,-10.6);ctx.lineTo(-4,-16.6);ctx.lineTo(-.4,-11);ctx.fill();
+    if(angry && Math.floor(b.t*10)%2) {ctx.fillStyle='#ffffff66';for(let k=0;k<3;k++)ctx.fillRect(30+k*3.4,-1+k*2-k,1.5,7-k*2);}
     ctx.restore();
     if(dazed) {
       for(let n=0;n<3;n++) {
-        const a=b.t*7+n*2.094, sx=x+9*Math.cos(a), sy=y-HEAD-6+3*Math.sin(a);
+        const a=b.t*7+n*2.094, sx=x+11*Math.cos(a), sy=y-HEAD-12+3*Math.sin(a);
         ctx.fillStyle='#ffce54';ctx.fillRect(sx-2,sy,5,1);ctx.fillRect(sx,sy-2,1,5);
       }
     }
   }
-  function arm(sx,sy,ex,ey,dir,tool,raise) {
-    // Two-part arm: shoulder → elbow → tool.
-    const elbow={x:(sx+ex)/2+dir*6,y:(sy+ey)/2-8};
-    ctx.lineCap='round';
-    ctx.strokeStyle=ink;ctx.lineWidth=5.5;
-    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(elbow.x,elbow.y);ctx.lineTo(ex,ey);ctx.stroke();
-    ctx.strokeStyle=blue;ctx.lineWidth=3.6;
-    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(elbow.x,elbow.y);ctx.lineTo(ex,ey);ctx.stroke();
-    ctx.strokeStyle=white;ctx.lineWidth=1;
-    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(elbow.x,elbow.y);ctx.stroke();
-    disc(elbow.x,elbow.y,2.2,steel);
-    ctx.save();ctx.translate(ex,ey);
-    if(tool==='hammer') {
-      ctx.rotate(raise);
-      ctx.fillStyle='#6a4524';ctx.fillRect(-1.5,-2,3,22);
-      ctx.fillStyle=ink;ctx.fillRect(-9,18,18,11);
-      ctx.fillStyle=steel;ctx.fillRect(-8,19,16,9);
-      ctx.fillStyle='#d9e0ec';ctx.fillRect(-8,19,16,2);
-      ctx.fillStyle=dark;ctx.fillRect(-8,26,16,2);
-    } else {
-      ctx.rotate(raise);
-      ctx.fillStyle='#6a4524';ctx.fillRect(-1.5,-2,3,12);
-      ctx.strokeStyle=ink;ctx.lineWidth=4.5;
-      ctx.beginPath();ctx.arc(dir*9,10,11,Math.PI*.95,Math.PI*1.9,dir<0);ctx.stroke();
-      ctx.strokeStyle='#d9e0ec';ctx.lineWidth=2.6;
-      ctx.beginPath();ctx.arc(dir*9,10,11,Math.PI*.95,Math.PI*1.9,dir<0);ctx.stroke();
-      ctx.strokeStyle='#ffffff';ctx.lineWidth=.8;
-      ctx.beginPath();ctx.arc(dir*9,10,9.6,Math.PI*1.2,Math.PI*1.6,dir<0);ctx.stroke();
+  function rider(dazed,angry) {
+    // Bouncer sprite from the hips up, sat in a saddle behind the ears.
+    ctx.save();
+    ctx.translate(-9,-9);ctx.rotate(dazed?.5:angry?-.12:0);
+    if(Mecha.ready()) {
+      if(!Cast.drawPose('bouncer',0,angry?1:0,0,9,1,0,.8)) disc(0,-12,6,'#262a36');
+      Mecha.part('saddle',0,0);
+      Mecha.part('scarf',.5,-13.6);
+      Mecha.part('megaphone',5,-18,angry?-.35+Math.sin(b.t*14)*.05:-.1);
+      if(angry && Math.floor(b.t*8)%2) {ctx.fillStyle='#ffffffaa';for(let k=0;k<3;k++)ctx.fillRect(17+k*2.6,-24+k*1.4,1.2,6-k*1.6);}
+      ctx.restore();
+      return;
     }
+    ctx.fillStyle=ink;ctx.beginPath();ctx.roundRect(-8,-2,16,6,2);ctx.fill();
+    ctx.fillStyle='#6a1a1e';ctx.beginPath();ctx.roundRect(-7,-1.2,14,4.4,1.6);ctx.fill();
+    if(!Cast.drawPose('bouncer',0,angry?1:0,0,9,1,0,.8)) disc(0,-12,6,'#262a36');
+    scarf(0,-13,1);
+    // Megaphone raised to the mouth.
+    ctx.save();ctx.translate(5,-18);ctx.rotate(angry?-.35:-.1);
+    ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(0,-2.4);ctx.lineTo(10,-5.4);ctx.lineTo(10,5.4);ctx.lineTo(0,2.4);ctx.fill();
+    ctx.fillStyle='#e9e3d0';ctx.beginPath();ctx.moveTo(.5,-1.6);ctx.lineTo(9.2,-4.4);ctx.lineTo(9.2,4.4);ctx.lineTo(.5,1.6);ctx.fill();
+    ctx.fillStyle='#d8262f';ctx.fillRect(8.4,-5,1.8,10);
     ctx.restore();
-  }
-  function drawArms(pts) {
-    if(!pts[1] || b.arms<=0) return;
-    const s=pts[1], h=pts[0], dir=h.x>=s.x?1:-1, a=b.arms;
-    const hm=b.hammer, sk=b.sickle;
-    // Hammer: raised overhead, then smashed onto its mark.
-    let hx=s.x+dir*16*a, hy=s.y+12*a, raise=0;
-    if(b.mode==='hammer' && hm.mark!=null) {
-      if(!hm.done) {hx=lerp(hx,hm.mark,.4);hy=s.y-14;raise=Math.PI*.95*hm.raise*dir;}
-      else {hx=hm.mark;hy=GROUND_BASE-30;raise=0;}
-    } else if(b.mode==='hammer') {hy=s.y-8*hm.raise;raise=Math.PI*.8*hm.raise*dir;}
-    arm(s.x-dir*3,s.y+2,hx,hy,dir,'hammer',raise);
-    // Sickle: tucked in, then thrust forward at shoulder height.
-    let kx=s.x-dir*14*a, ky=s.y+10*a, kr=0;
-    if(b.mode==='sweep') {
-      const out=sk.out;
-      kx=lerp(kx,b.H.x+sk.dir*16,out);ky=lerp(ky,GROUND_BASE-40,out);kr=lerp(0,-sk.dir*Math.PI*.5,out);
-    }
-    arm(s.x+dir*3,s.y+2,kx,ky,sk.dir||dir,'sickle',kr);
+    ctx.restore();
   }
   function drawCreature() {
     const pts=b.points;
     if(!pts.length) return;
-    // Tail first so the capo's head ends up on top.
+    // Legs hang on the outside of the curve, the side away from the tail.
+    const belly=pts[pts.length-1].x>=pts[0].x?1:-1;
     ctx.save();
-    if(b.hurt>0) ctx.filter='brightness(1.5)';
-    for(let i=Math.min(b.count,pts.length-1);i>=1;i--) {
-      const pt=pts[i];
-      ball(pt.x,pt.y,SEG,pt.ang,i,b.glow[i]);
-    }
+    if(b.hurt>0) ctx.filter='brightness(1.6)';
+    for(let i=Math.min(b.count,pts.length-1);i>=1;i--) segment(pts[i],pts[i+1]&&i<b.count?pts[i+1]:null,i,belly,b.glow[i]);
     if(b.stage!=='dying' || !b.dead) {
-      drawArms(pts);
-      head(pts[0].x,pts[0].y,pts[1]&&pts[0].x<pts[1].x?-1:1);
+      const arms=drawArms(pts,belly);
+      arms?.hammer();
+      if(pts[1]) joint((pts[0].x+pts[1].x)/2,(pts[0].y+pts[1].y)/2);
+      const dir=pts[1]&&pts[0].x<pts[1].x?-1:1;
+      const tilt=pts[1]?clamp(Math.atan2(pts[0].y-pts[1].y,(pts[0].x-pts[1].x)*dir)*.5,-.45,.45):0;
+      head(pts[0].x,pts[0].y,dir,tilt);
+      arms?.sickle();
     }
     ctx.restore();
   }
@@ -541,6 +751,9 @@ const Kurve=(()=>{
     // Hammer target and sickle height warnings sit under the body.
     if(b.mode==='hammer' && b.hammer.mark!=null && !b.hammer.done) {
       const m=b.hammer.mark, on=Math.floor(b.t*12)%2;
+      const f=ctx.createRadialGradient(m,GROUND_BASE,0,m,GROUND_BASE,26);
+      f.addColorStop(0,'#ff6ad566');f.addColorStop(1,'#ff6ad500');
+      ctx.fillStyle=f;ctx.fillRect(m-26,GROUND_BASE-14,52,20);
       ctx.fillStyle=on?'#ff6ad5':'#ffd0f0';
       for(const side of [-1,1]) ctx.fillRect(m+side*22-1,GROUND_BASE-4,2,5);
       ctx.fillRect(m-14,GROUND_BASE-1,28,1);ctx.fillRect(m-1,GROUND_BASE-6,2,7);
@@ -561,6 +774,14 @@ const Kurve=(()=>{
       ctx.fillStyle=Math.floor(b.t*14)%2?'#ff8a3a':'#ffe0b0';
       ctx.fillRect(f.mark-8,GROUND_BASE-1,16,1);ctx.fillRect(f.mark-1,GROUND_BASE-4,2,4);
     }
+    // The shadow of the creature on the track.
+    if(b.points.length && (b.stage==='leap'||b.stage==='form'||b.stage==='fight'||b.stage==='dying')) {
+      ctx.fillStyle='#00000040';
+      for(let i=0;i<=Math.min(b.count,b.points.length-1);i++) {
+        const pt=b.points[i], k=clamp(1-(GROUND_BASE-pt.y)/150,.2,1);
+        ctx.beginPath();ctx.ellipse(pt.x,GROUND_BASE+1,13*k,2.4*k,0,0,Math.PI*2);ctx.fill();
+      }
+    }
     // Intro crowd: capo and fans on the track.
     if(b.capo && b.capo.state==='stand') {
       drawFan(b.capo,capoLook,b.stage==='signal');
@@ -572,9 +793,10 @@ const Kurve=(()=>{
       ctx.fillStyle='#d8262f';ctx.fillRect(c.x-8,c.y+(up?-3:6),2,8);
       if(Math.floor(b.t*6)%2){ctx.fillStyle='#ffffffaa';for(let k=0;k<3;k++)ctx.fillRect(c.x-12-k*3,c.y+(up?-1:8)+k,1.4,5-k);}
     } else if(b.capo && b.capo.state==='leap') {
+      // A flip into the dark above the floodlights.
       const c=b.capo;
-      ctx.save();ctx.translate(mid(c),c.y+18);ctx.rotate(c.t*8);
-      disc(0,0,HEAD,'#262a36');ctx.fillStyle=blue;ctx.fillRect(-8,-HEAD,16,6);
+      ctx.save();ctx.translate(mid(c),c.y+18);ctx.rotate(-c.t*9);
+      Cast.drawPose('bouncer',0,1,0,14,-1,0,.9);
       ctx.restore();
     } else if(b.capo && b.capo.state==='fall') {
       drawFan(b.capo,capoLook,false);
@@ -583,15 +805,22 @@ const Kurve=(()=>{
       if(f.state==='stand') drawFan(f,fanLook,Math.sin(b.t*5.6+f.hop*6.28)>.3);
       else if(f.state==='leap') {
         if(f.curl<1) {ctx.save();ctx.globalAlpha=1-f.curl;drawFan(f,fanLook,true);ctx.restore();}
-        if(f.curl>0) {ctx.save();ctx.globalAlpha=f.curl;ball(mid(f),f.y+f.h/2,SEG,f.t*12,f.i+1,0);ctx.restore();}
+        if(f.curl>0) {
+          // Curling up mid-air into a shell segment, legs folding out.
+          ctx.save();ctx.globalAlpha=f.curl;
+          const cx=mid(f), cy=f.y+f.h/2, a=f.t*10;
+          if(f.curl>.5) leg(cx,cy+6,1,0,0,1,Math.sin(f.t*30)*2,false);
+          capsule(cx,cy,0,0,a);
+          ctx.restore();
+        }
       }
     }
-    if(b.stage==='form'||b.stage==='fight'||b.stage==='dying') drawCreature();
+    if(b.stage==='leap'||b.stage==='form'||b.stage==='fight'||b.stage==='dying') drawCreature();
     // Dropped fans tumble off and run for the exit.
     for(const d of b.dropouts) {
       const f={x:d.x-9,y:d.y-34,w:18,h:34,facing:Math.sign(d.vx),alive:true,vx:d.run?d.vx:0,
         walkPhase:d.t*14,hurtT:0,action:null,i:d.i};
-      if(!d.run) {ctx.save();ball(d.x,d.y-10,SEG,d.t*10,d.i,0);ctx.restore();}
+      if(!d.run) capsule(d.x,d.y-10,0,0,d.t*10);
       else drawFan(f,fanLook,false);
     }
   }
@@ -611,17 +840,19 @@ const Kurve=(()=>{
     }
     return false;
   }
-  function foreground() {}
+  function foreground() {
+    if(b) LetziScape.stadiumFront(b.t);
+  }
   function hud() {
     if(!b) return;
     const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
     if(b.stage==='fight'||b.stage==='dying') {
-      box(100,44,270,12,'#080e23ee');box(100,44,2,12,blue);
-      ctx.fillStyle=white;ctx.font='bold 7px monospace';ctx.textAlign='left';ctx.textBaseline='alphabetic';
-      ctx.fillText('DIE KURVE',105,52.5);
-      box(158,47,206,5,'#2a3550');
-      box(158,47,206*clamp(b.hp/b.maxHp,0,1),5,hard()?'#ff7a3a':'#5d8ff0');
-      for(let i=1;i<6;i++) box(158+206*i/6,47,1,5,"#080e23");
+      box(100,41,270,9,'#080e23ee');box(100,41,2,9,blue);
+      ctx.fillStyle=white;ctx.font='bold 6px monospace';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+      ctx.fillText('DIE KURVE',105,47.6);
+      box(158,43,206,4,'#2a3550');
+      box(158,43,206*clamp(b.hp/b.maxHp,0,1),4,hard()?'#ff7a3a':'#5d8ff0');
+      for(let i=1;i<6;i++) box(158+206*i/6,43,1,4,"#080e23");
     }
     if(b.cue && b.cueT>0 && b.stage==='fight' && State.player?.alive) {
       const pulse=1+.08*Math.sin(b.t*20);

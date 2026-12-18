@@ -461,5 +461,5 @@ const Wardrobe=(()=>{
     }
     ctx.restore();
   }
-  return {draw,select,pointer,input,cycle,award};
+  return {draw,select,pointer,input,cycle,award,worn:id=>worn[id]||0};
 })();

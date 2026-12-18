@@ -12,20 +12,23 @@ const Letzi=(()=>{
     {cam:820, waves:[3,3,3,3,3], cap:2, label:'NEO-ZÜRI', line:'Neo-Züri Bike Gang! Achtung, Töff!', kebab:true},
     {cam:1490, waves:[1,2,1,0,1,2], cap:3, label:'COOP', line:'Coop: Mir händ no Platz im Kühlregal.'}
   ];
-  const wagons=[[0,1,0],[2,3,1,2],[1,3,0,2,3]];
-  // Styles: 0 Migros cashier, 1 Coop with a trolley, 2 butcher, 3 biker.
+  // The tram fills up with ZFC fans the closer it gets to the stadium.
+  const wagons=[[0,1,4],[2,4,1,3],[4,1,0,4,2]];
+  // Styles: 0 Migros cashier, 1 Coop with a trolley, 2 butcher, 3 biker, 4 fan.
   const styles=[
     {move:'throw', hp:12, pace:52, keep:112, warn:.52, call:['DUCK!','JUMP!'], color:'#ffb347'},
     {move:'cart', hp:15, pace:58, keep:0, warn:.55, call:['JUMP!'], color:'#ff7a1f'},
     {move:'crate', hp:13, pace:46, keep:96, warn:.5, call:['MOVE!'], color:'#ff6a6a'},
-    {move:'pipe', hp:14, pace:64, keep:34, warn:.46, call:['DUCK!'], color:'#ff3a4a'}
+    {move:'pipe', hp:14, pace:64, keep:34, warn:.46, call:['DUCK!'], color:'#ff3a4a'},
+    // 4 ZFC fan on the way to the match: a big swinging haymaker.
+    {move:'pipe', hp:13, pace:60, keep:34, warn:.5, call:['DUCK!'], color:'#7fb6ff'}
   ];
   const state=()=>State.level?.letzi||null;
   const active=()=>!!state();
   const mid=e=>e.x+e.w/2;
   const staff=()=>State.entities.filter(e=>e.alive && e.grocer);
 
-  function start(preview=false) {
+  function start(preview=false,part=null) {
     if(preview) {
       hardResetCampaign();
       startMission(0);
@@ -49,6 +52,8 @@ const Letzi=(()=>{
     Music.play(0);
     State.hudBanner='LEVEL 2 · BADENERSTRASSE';State.bannerTimer=2.2;
     caption('Zypressestrass. Coop und Migros händ Krieg erklärt. Uf zum Letzigrund!', Crew.current().name, 3);
+    // Practice links can start in the tram or straight at the boss.
+    if(part==='tram'||part==='stadium') {State.captionQueue=[];State.caption=null;enter(s,part);}
     return s;
   }
 
@@ -58,8 +63,8 @@ const Letzi=(()=>{
     const style=styles[variant];
     const hp=Math.round(style.hp*difficultyConfig().enemyHp);
     const biker=variant===3;
-    const e={type:'enemy',kind:biker?'biker':'grocer',grocer:true,letzi:true,variant,move:style.move,
-      look:biker?(bikes++)%5:variant,
+    const e={type:'enemy',kind:biker?'biker':'shopper',grocer:true,letzi:true,variant,move:style.move,
+      look:biker?(bikes++)%5:shopperLook(variant),
       x,y:GROUND_BASE-34,w:18,h:34,facing:dir,vx:0,vy:0,onGround:true,alive:true,
       hp,maxHp:hp,score:biker?450:350,walkPhase:0,animT:0,hurtT:0,action:'enter',elapsed:0,duration:0,
       cool:.5+(State.entities.length%3)*.35,windup:0,throws:0,entering:false};
@@ -74,6 +79,16 @@ const Letzi=(()=>{
     }
     State.entities.push(e);
     return e;
+  }
+  // Coop and Migros staff wear their own shop's colours: the arena decides
+  // in the street, the tram mixes both. Men and women, work jacket and
+  // hoodie take turns. Look = brand*4 + outfit*2 + gender (see Cast).
+  let shoppers=0;
+  function shopperLook(variant) {
+    const s=state(), n=shoppers++;
+    const label=s?.phase==='street' ? arenas[s.arena]?.label : null;
+    const brand=variant===4 ? 2 : label==='COOP' ? 0 : label==='MIGROS' ? 1 : n%2;
+    return brand*4+((n>>1)%2)*2+n%2;
   }
   function phase(e,action,duration) {
     e.action=action;e.elapsed=0;e.duration=duration;
@@ -488,7 +503,8 @@ const Letzi=(()=>{
     // Strike frame: the slap, the trolley push, the release of a throw.
     const strike=en.alive && (en.action==='slap' || en.action==='dash' ||
       (en.action==='recover' && en.elapsed<.22 && style.move!=='cart'));
-    Cast.draw(Object.assign(Object.create(en),{variant:en.look,strike,
+    const run=en.alive && en.action==='enter';
+    Cast.draw(Object.assign(Object.create(en),{variant:en.look,strike,run,
       windup:en.action==='windup'?en.windup:0}));
     if(en.alive) tell(en,style);
     if(en.alive && en.action!=='dash' && style.move==='cart') {

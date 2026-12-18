@@ -8,7 +8,7 @@ const Cast = (() => {
   const idle = load('patrons-a'), action = load('patrons-b'), acts = load('artists');
   const doors=load('doors'), thugs=load('thugs');
   const melee=load('melee'), duo=load('duo'), mcs=load('gotthard');
-  const badener=load('badener');
+  const badener=load('badener'), shoppers=load('shoppers');
   // Tight source bounds measured from the silhouette, without the atlas gutters.
   // Fit the body at the boots, independently of the actor's collision rectangle.
   const standing = 36, guardHeight = 38;
@@ -37,6 +37,23 @@ const Cast = (() => {
   // Migros cashier, Coop shelf-stacker, butcher; then five bikers.
   const grocers=[tailored(0,1),tailored(0,0),tailored(0,2)];
   const bikers=[tailored(0,3),tailored(1,0),tailored(1,1),tailored(1,2),tailored(1,3)];
+  // Coop, Migros and ZFC: drawn by hand on one sheet, cut out by
+  // tools/cut-shoppers.py. Columns are Coop m/f, Migros m/f, ZFC m/f; rows
+  // stand and run in the work outfit, then stand and run in the hoodie.
+  // Look = brand*4 + outfit*2 + gender, brand 0 Coop, 1 Migros, 2 ZFC.
+  const shopSheet=[[0,0,96,178,.53,.635],[98,0,82,174,.54,.635],[182,0,93,181,.554,.627],[277,0,78,172,.523,.609],[357,0,100,178,.534,.656],[459,0,82,180,.498,.586],
+    [0,183,113,126,.349,0],[115,183,93,124,.458,0],[210,183,109,127,.358,0],[321,183,94,120,.426,0],[417,183,110,126,.387,0],[529,183,96,127,.389,0],
+    [0,312,96,171,.527,.646],[98,312,78,164,.536,.636],[178,312,86,172,.573,.609],[266,312,79,165,.535,.618],[347,312,93,171,.533,.629],[442,312,79,169,.532,.609],
+    [0,486,95,94,.521,0],[97,486,84,91,.52,0],[183,486,96,95,.516,0],[281,486,82,88,.531,0],[365,486,98,94,.545,0],[465,486,90,93,.531,0]];
+  // The same scale for everyone, so the women stand a little shorter; the
+  // hoodie runs are drawn smaller on the sheet and are scaled up to match.
+  const shopper=(row,col)=>{
+    const [x,y,w,h,pivot,hip]=shopSheet[row*6+col], k=37/178*(row===3?126/93:1);
+    return pose(shoppers,x,y,w,h,w*k,h*k,pivot,hip);
+  };
+  const shopperLooks=[];
+  for(const brand of [0,1,2]) for(const outfit of [0,1]) for(const gender of [0,1])
+    shopperLooks.push([shopper(outfit*2,brand*2+gender),shopper(outfit*2+1,brand*2+gender)]);
   // Interleaved limbs need a mask in sheet coordinates, before any scaling.
   const seams = [
     [[0,0],[0,752]],
@@ -74,7 +91,8 @@ const Cast = (() => {
     ],
     thug: bruisers,
     grocer: grocers,
-    biker: bikers
+    biker: bikers,
+    shopper: shopperLooks
   };
   // Roxy keeps its instruments. Gotthard has a separate windup and
   // contact pose for each attack, anchored to the supporting foot.
@@ -272,14 +290,14 @@ const Cast = (() => {
     }
     const thug=kind==='thug', officer=kind==='police';
     // Badenerstrasse staff and bikers choose their own pose: en.strike.
-    const tailor=kind==='grocer' || kind==='biker';
+    const tailor=kind==='grocer' || kind==='biker' || kind==='shopper';
     const i = en.variant || 0;
     const warningT = en.windup || en.knifeWindup || en.reachT;
     const striking = en.alive && (en.punch || en.knifeSlash);
     const flying = guard && (en.flight>0 || en.carried);
     const heavy = kind === 'bouncer';
     const active = en.alive && !flying && (
-      tailor ? !!en.strike :
+      tailor ? !!en.strike || !!en.run :
       heavy ? en.slam>0 || striking>0 :
       officer ? warningT>0 || en.ticketT>0 :
       thug ? striking>0 :

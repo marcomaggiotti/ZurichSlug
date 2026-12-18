@@ -792,107 +792,257 @@ const LetziScape=(()=>{
   }
 
   // -- Stadium ---------------------------------------------------------------
-  let bowl=null;
-  function buildStadium() {
-    seed=91;
-    bowl=paint(W,H,(w,h)=>{
-      r(0,0,w,h,'#05060f');
-      // Night sky through the oval roof opening.
-      g.save();g.beginPath();g.ellipse(w/2,58,150,26,0,0,Math.PI*2);g.clip();
-      r(0,0,w,h,fade(30,90,'#0a1030','#1a1c46','#2c2a52'));
-      for(let i=0;i<60;i++) r(rnd(w),20+rnd(60),.6,.6,'#ffffffaa');
-      // Uetliberg ridge and the flats of Aussersihl beyond the bowl.
-      g.beginPath();g.moveTo(0,84);
-      for(let x=0;x<=w;x+=8) g.lineTo(x,74-Math.sin(x/70)*10-Math.sin(x/23)*2);
-      g.lineTo(w,90);g.lineTo(0,90);g.closePath();g.fillStyle='#10182c';g.fill();
-      for(let x=60;x<w-60;x+=26+rnd(20)) {const bh=8+rnd(10);r(x,84-bh,14,bh,'#1a2140');for(let k=0;k<5;k++)r(x+2+rnd(10),84-bh+2+rnd(bh-3),1.4,1.4,pick(lit));}
-      g.restore();
-      // Warm wooden roof ring: slatted underside around the opening.
-      g.save();
-      g.beginPath();g.rect(0,0,w,104);g.ellipse(w/2,58,150,26,0,0,Math.PI*2,true);g.clip('evenodd');
-      r(0,0,w,104,fade(0,104,'#7a2f1a','#9b4426','#5a2414'));
-      for(let x=0;x<w;x+=1.6) r(x,0,.5,104,'#00000030');
-      for(let y=6;y<100;y+=9) r(0,y,w,.4,'#ffb07a18');
-      for(const [lx,ly] of [[60,18],[110,9],[190,6],[270,9],[322,18],[90,96],[300,96]]) {r(lx,ly,14,4,'#2a1a14');r(lx+3,ly+3,8,1,'#ffeccb');}
-      g.restore();
-      g.strokeStyle='#e9d8c8';g.lineWidth=1.2;g.beginPath();g.ellipse(w/2,58,150,26,0,0,Math.PI*2);g.stroke();
-      // Mast ring of floodlights along the roof edge.
-      for(let i=0;i<14;i++) {
-        const a=Math.PI+i*Math.PI/13, x=w/2+Math.cos(a)*146, y=58+Math.sin(a)*24;
-        line('#cfd6e2',.8,x,y,x+(x-w/2)*.06,y-22);
-      }
-      // Stands: red seats in tiers, back to front.
-      const tiers=[[100,'#5e1418'],[112,'#7a1a1e'],[124,'#931f22']];
-      r(0,96,w,60,'#3a0d10');
-      for(const [y,c] of tiers) {
-        r(0,y,w,12,c);
-        for(let x=0;x<w;x+=2.4) r(x,y+1+((x*7)%3),1.6,2.2,'#c4363a');
-        r(0,y+11,w,1,'#00000066');
-      }
-      // Pitch: mown stripes in perspective.
-      poly('#1f7a2a',38,140,346,140,384,164,0,164);
-      for(let i=0;i<12;i++) {
-        const a=38+i*25.7, b=a+25.7, c=i*32, d=c+32;
-        if(i%2) poly('#2a9a36',a,140,b,140,d,164,c,164);
-      }
-      line('#e9f5e5',.6,192,140,192,164);
-      g.strokeStyle='#e9f5e5';g.lineWidth=.6;g.beginPath();g.ellipse(192,151,22,5,0,0,Math.PI*2);g.stroke();
-      // Running track in red with white lanes, the floor of the fight.
-      r(0,164,w,60,'#a8432f');
-      poly('#b34a33',0,164,w,164,w,176,0,176);
-      for(let k=0;k<5;k++) line('#f1e2d6',.5,0,166+k*2.4,w,166+k*2.4);
-      r(0,176,w,48,fade(176,224,'#a2402c','#6a2a1e'));
-      for(let k=0;k<4;k++) line('#f1e2d688',.6,0,188+k*9,w,188+k*9);
-      // Advertising boards along the pitch.
-      r(0,157,w,7,'#0b1030');
-      for(let x=0;x<w;x+=64) {
-        text(pick(['NIE USENAND GAH','ZÜRI','LETZIGRUND','SÜDKURVE']),x+32,162.5,4.5,'#e9eefc','center');
-        r(x+62,157,2,7,'#1c2a6a');
+  // The Letzigrund at night: the flat roof on its slim masts, the main stand
+  // with its video screen, the Südkurve in blue and white, the pitch and the
+  // red running track the fight happens on. Two crowd layers (arms down,
+  // arms up) are swapped column by column so the stands jump in waves.
+  let bowl=null, crowdA=null, crowdB=null, front=null;
+  const SUED=214;
+  const skin=['#f1c9a5','#e8b48a','#d9a27a','#b07a52','#8a5a3a'];
+  function fan(x,y,s,up,shirt,beanie) {
+    // One supporter: shoulders, head, sometimes a beanie, arms up in frame B.
+    const lift=up?s*.5:0;
+    r(x-s*1.3,y-s*1.6-lift,s*2.6,s*2.2,shirt);
+    r(x-s*1.3,y-s*1.6-lift,s*2.6,s*.4,'#ffffff1a');
+    g.fillStyle=pick(skin);g.beginPath();g.arc(x,y-s*2.4-lift,s*.95,0,Math.PI*2);g.fill();
+    if(beanie) {g.fillStyle=beanie;g.beginPath();g.arc(x,y-s*2.6-lift,s*.95,Math.PI,0);g.fill();}
+    if(up) {
+      r(x-s*1.5,y-s*4.6,s*.55,s*3.1,shirt);r(x+s*.95,y-s*4.6,s*.55,s*3.1,shirt);
+      r(x-s*1.55,y-s*5,s*.6,s*.6,pick(skin));r(x+s*.95,y-s*5,s*.6,s*.6,pick(skin));
+    }
+  }
+  // Tiers: [top, bottom, fan size, row pitch]. The upper ring is far away.
+  const tiers=[[30,56,.62,4.4],[66,112,.95,6.2]];
+  function crowd(up) {
+    return paint(W,H,(w)=>{
+      for(const [top,bottom,s,pitch] of tiers) {
+        for(let y=top+pitch;y<=bottom;y+=pitch) {
+          seed=Math.round(y*31+top);
+          for(let x=1+(y%2)*1.6;x<w;x+=s*3.2) {
+            const kurve=x>SUED;
+            if(!kurve && rnd(10)<1) continue;
+            const shirt=kurve ? pick(['#1d4fb8','#1d4fb8','#e9eefc','#16326e','#2a5fd0']) :
+              pick(['#2a2f45','#3c3346','#20242e','#4a3e36','#1d4fb8','#e9eefc','#5a2228','#33405e']);
+            const hat=rnd(5)<1 ? (kurve?pick(['#e9eefc','#1d4fb8']):pick(['#c4363a','#20242e','#e9eefc'])) : null;
+            const jump=kurve ? rnd(10)<8 : rnd(10)<4;
+            fan(x+rnd(10)/10,y,s,up&&jump,shirt,hat);
+          }
+          // Scarves stretched over heads in the curve.
+          if(up) for(let x=SUED+6;x<w;x+=10+rnd(10)) {
+            const yy=y-s*5.4;
+            for(let k=0;k<5;k++) r(x+k*s*1.6,yy,s*1.6,s*.9,k%2?'#e9eefc':'#1d4fb8');
+          }
+        }
       }
     });
   }
-  function drawStadium(t,crowd=1) {
+  function buildStadium() {
+    seed=91;
+    crowdA=crowd(false);crowdB=crowd(true);
+    seed=91;
+    bowl=paint(W,H,(w,h)=>{
+      r(0,0,w,h,'#05060f');
+      // Night sky between the roof and the far stand, and the Uetliberg.
+      r(0,0,w,30,fade(0,30,'#0a0f2a','#1c1e48'));
+      for(let i=0;i<50;i++) r(rnd(w),rnd(24),.6,.6,'#ffffffaa');
+      g.beginPath();g.moveTo(0,30);
+      for(let x=0;x<=w;x+=8) g.lineTo(x,22-Math.sin(x/70)*5-Math.sin(x/23)*1.4);
+      g.lineTo(w,30);g.closePath();g.fillStyle='#0e1428';g.fill();
+      // The flat roof: a thin dark slab with a line of lamps under its lip.
+      r(0,0,w,13,fade(0,13,'#1a1e2c','#2c3142'));
+      r(0,12,w,1.4,'#545c74');
+      for(let x=4;x<w;x+=12) {r(x,13.4,6,1.2,'#fff4d0');glow(x+3,15,7,'#fff2c8','55');}
+      // Slim roof masts with the floodlight spikes poking above it.
+      for(const x of [20,98,186,274,362]) {
+        r(x-1,13,2,17,'#3a4256');
+        line('#8a94ab',1.1,x,6,x+(x<192?-10:10),-4);
+      }
+      // Upper ring: seats behind the far crowd.
+      r(0,26,w,32,fade(26,58,'#3a0e14','#5a161c'));
+      for(let y=30;y<58;y+=4.4) r(0,y,w,.5,'#00000055');
+      // VIP balcony: glass boxes with warm light and an LED ribbon.
+      r(0,56,w,10,'#141826');
+      for(let x=2;x<w;x+=16) {r(x,57.4,13,5,'#ffcf8a33');r(x,57.4,13,.6,'#ffe6b8aa');}
+      r(0,63,w,3,'#0a0c18');
+      // Lower ring: steeper and closer, red seats in rows.
+      r(0,66,w,48,fade(66,114,'#5e1418','#8a1c20'));
+      for(let y=68;y<114;y+=6.2) {r(0,y,w,.7,'#00000066');r(0,y+.7,w,.4,'#c4363a55');}
+      // Aisles and vomitories.
+      for(const x of [70,150,SUED-4,300]) {r(x,66,3.4,48,'#2a0a0e');r(x+1,66,1,48,'#ffffff12');}
+      // The curve wall is painted blue and white.
+      r(SUED,110,w-SUED,4,'#1d4fb8');for(let x=SUED;x<w;x+=12) r(x,110,6,4,'#e9eefc');
+      // Glass fence and the banners hung over it.
+      r(0,114,w,9,'#0a0c18');
+      r(0,113.4,w,1,'#9fb3d6');
+      const banners=[[8,'ALLEZ ZÜRI','#f4f6ff','#1d4fb8'],[84,'KREIS 4','#1d4fb8','#f4f6ff'],[148,'LANGSTRASS','#262838','#ffd24a'],
+        [SUED+4,'NIE USENAND GAH','#1d4fb8','#f4f6ff'],[SUED+92,'SÜDKURVE','#f4f6ff','#1d4fb8']];
+      for(const [x,t,bg,fg] of banners) {
+        const bw=t.length*4.6+10;
+        r(x,114.6,bw,7.6,bg);r(x,114.6,bw,.8,'#ffffff40');r(x,121.4,bw,.8,'#00000055');
+        text(t,x+bw/2,120.6,6,fg,'center','900');
+      }
+      // Pitch: mown stripes in perspective, the far goal and the near touchline.
+      poly('#1b6a26',0,123,w,123,w,158,0,158);
+      for(let i=0;i<16;i++) {
+        const a=i*26, b=a+26, c=-40+i*30, d=c+30;
+        if(i%2) poly('#238a30',a,123,b,123,d,158,c,158);
+      }
+      r(0,123,w,2,'#ffffff18');
+      line('#e9f5e5',.6,0,124.5,w,124.5);
+      line('#e9f5e5',.6,192,124.5,192,158);
+      g.strokeStyle='#e9f5e5';g.lineWidth=.6;g.beginPath();g.ellipse(192,140,26,7,0,0,Math.PI*2);g.stroke();
+      // Penalty box and goal on the right, in front of the curve.
+      line('#e9f5e5',.6,w-60,124.5,w-74,158);line('#e9f5e5',.6,w-60,124.5,w,124.5);
+      r(w-40,114,1.6,11,'#ffffff');r(w-6,114,1.6,11,'#ffffff');r(w-40,113.6,35.6,1.6,'#ffffff');
+      for(let x=w-38;x<w-6;x+=2) line('#ffffff40',.3,x,115,x+1.5,124);
+      for(let y=116;y<125;y+=2) line('#ffffff30',.3,w-39,y,w-6,y);
+      // Corner flag on the left.
+      line('#f4f6ff',.6,8,116,8,125);poly('#ffd24a',8,116,13,117.5,8,119);
+      // LED boards along the touchline (the scroll is animated on top).
+      r(0,158,w,9,'#05071a');r(0,158,w,.8,'#3a4a7a');r(0,166.2,w,.8,'#000');
+      // Running track: red with lanes, the floor of the fight.
+      r(0,167,w,57,fade(167,224,'#b34a33','#6a2a1e'));
+      for(let k=0;k<4;k++) line('#f1e2d6',.5,0,169+k*2.2,w,169+k*2.2);
+      for(let k=0;k<5;k++) line('#f1e2d6aa',.7,0,180+k*10,w,180+k*10);
+      for(let x=12;x<w;x+=96) for(let k=0;k<4;k++) text(String(k+1),x+k*3,186+k*10,6,'#f1e2d6aa','left','900');
+      // Track grain.
+      for(let i=0;i<500;i++) r(rnd(w),167+rnd(57),.5,.5,pick(['#00000022','#ffffff10']));
+    });
+    // Photographers crouched along the near edge of the track.
+    seed=7;
+    front=paint(W,H,(w,h)=>{
+      for(const x of [10,46,318,356]) {
+        const y=h;
+        g.fillStyle='#0b0d18';
+        g.beginPath();g.ellipse(x,y-6,11,9,0,Math.PI,0);g.fill();
+        g.beginPath();g.arc(x+1,y-16,5,0,Math.PI*2);g.fill();
+        // Bib, camera body and a long lens catching the floodlights.
+        r(x-6,y-10,12,4,'#c9d93a');text('PRESS',x,y-7,3,'#0b0d18','center','900');
+        r(x+3,y-21,7,7,'#151826');r(x+10,y-20,12,5,'#1c2030');r(x+10,y-20,12,1,'#5a6480');
+        r(x+21,y-20.6,2,6,'#2c3346');r(x+22,y-19,1,3,'#7fd0ff');
+        g.strokeStyle='#3a4466';g.lineWidth=.8;g.beginPath();g.arc(x+1,y-16,5,Math.PI*1.1,Math.PI*1.7);g.stroke();
+        g.beginPath();g.ellipse(x,y-6,11,9,0,Math.PI*1.1,Math.PI*1.5);g.stroke();
+      }
+    });
+  }
+  function drawStadium(t,crowdK=1) {
     if(!bowl) buildStadium();
     stamp(bowl,0);
     ctx.save();
-    // Südkurve choreo: giant grey letters over the right-hand stand.
+    // Crowd: column strips switch between arms down and arms up. The curve
+    // jumps on the beat, the main stand rolls a slow wave.
+    const strip=8;
+    for(let x=0;x<W;x+=strip) {
+      const kurve=x>=SUED;
+      const up=kurve ? Math.sin(t*(4.5+crowdK*2)+Math.floor(x/24)*1.4)>(crowdK>1.2?-.2:.3)
+                     : Math.sin(t*2.2-x*.03)>.82-crowdK*.12;
+      const layer=up?crowdB:crowdA;
+      const by=kurve&&up?-Math.abs(Math.sin(t*(4.5+crowdK*2)+x))*.8:0;
+      ctx.drawImage(layer.tile,x*2,0,strip*2,232,x,by,strip,116);
+    }
+    // Video screen hanging under the roof over the main stand.
+    const sx=118, sy=50, sw=76, sh=26;
+    ctx.fillStyle='#0a0c18';ctx.fillRect(sx-2,sy-2,sw+4,sh+4);
+    ctx.fillStyle='#3a4256';ctx.fillRect(sx+10,sy-24,1,22);ctx.fillRect(sx+sw-11,sy-24,1,22);
+    const scr=ctx.createLinearGradient(0,sy,0,sy+sh);scr.addColorStop(0,'#0c1a48');scr.addColorStop(1,'#081030');
+    ctx.fillStyle=scr;ctx.fillRect(sx,sy,sw,sh);
+    const msg=crowdK>=2?['NIE USENAND','GAH!']:crowdK>1?['DIE KURVE','ALLEZ!']:['LETZIGRUND','ZÜRI  0 : 0'];
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';
+    ctx.font='900 9px Arial';ctx.fillStyle=Math.floor(t*2)%2&&crowdK>1?'#ffd24a':'#f4f6ff';
+    ctx.fillText(msg[0],sx+sw/2,sy+11);
+    ctx.font='bold 8px monospace';ctx.fillStyle='#9fd0ff';ctx.fillText(msg[1],sx+sw/2,sy+22);
+    ctx.fillStyle='#ffffff10';for(let y=sy;y<sy+sh;y+=2) ctx.fillRect(sx,y,sw,1);
+    // LED ribbon on the balcony and the touchline boards, both scrolling.
+    ctx.save();ctx.beginPath();ctx.rect(0,63,W,3);ctx.rect(0,159,W,7);ctx.clip();
+    ctx.font='900 3px Arial';ctx.textAlign='left';
+    for(let i=-1;i<8;i++) {
+      const x=((i*64-t*30)%(64*8)+64*8)%(64*8)-64;
+      ctx.fillStyle=i%2?'#ffd24a':'#9fd0ff';ctx.fillText('ALLEZ ZÜRI  ·  ',x,65.6);
+    }
+    const ads=['NIE USENAND GAH','LANGSTRASSE','ZÜRI','SÜDKURVE','TOI-TOI','BORDELLO'];
+    ctx.font='900 6px Arial';
+    for(let i=-1;i<7;i++) {
+      const x=((i*72+t*18)%(72*6)+72*6)%(72*6)-72, k=((i%6)+6)%6;
+      ctx.fillStyle=['#1d4fb8','#262838','#f4f6ff','#1d4fb8','#2a6ad8','#ff3d8a'][k];ctx.fillRect(x,159,71,7);
+      ctx.fillStyle=k===2?'#1d4fb8':'#f4f6ff';ctx.fillText(ads[k],x+5,165);
+    }
+    ctx.restore();
+    ctx.fillStyle='#ffffff0c';ctx.fillRect(0,159,W,2);
+    // Südkurve choreo: giant cards spelling the curve's name.
     const letters='SÜDKURVE';
     for(let i=0;i<letters.length;i++) {
-      const x=218+i*19, y=99+Math.sin(t*1.7+i*.7)*1.2*crowd;
-      ctx.fillStyle='#b9bec9';ctx.fillRect(x-1,y-1,17,30);
-      ctx.fillStyle='#d9dde6';ctx.fillRect(x,y,15,28);
-      ctx.fillStyle='#262838';ctx.font='900 22px Arial';ctx.textAlign='center';ctx.fillText(letters[i],x+7.5,y+24);
+      const x=SUED+10+i*20, y=78+Math.sin(t*(1.7+crowdK)+i*.7)*1.4*crowdK;
+      ctx.fillStyle='#0a0c18aa';ctx.fillRect(x+1,y+1,18,28);
+      ctx.fillStyle=i%2?'#1d4fb8':'#f4f6ff';ctx.fillRect(x,y,17,27);
+      ctx.fillStyle=i%2?'#f4f6ff':'#1d4fb8';ctx.font='900 20px Arial';ctx.textAlign='center';ctx.fillText(letters[i],x+8.5,y+22);
     }
     ctx.textAlign='left';
-    // Crowd heads bobbing on the left stands.
-    for(let x=4;x<212;x+=5) {
-      const y=104+((x*13)%22)+Math.abs(Math.sin(t*6*crowd+x))*1.4*crowd;
-      ctx.fillStyle=(x/5)%3<1?'#1d4fb8':(x/5)%3<2?'#e9eefc':'#20242e';
-      ctx.fillRect(x,y,3,3);
-      if((x/5)%7<1){ctx.fillStyle='#ffffffcc';ctx.fillRect(x+1,y-5-Math.sin(t*8+x)*2,1,5);}
+    // Flags on poles waving over the curve.
+    for(let i=0;i<5;i++) {
+      const px=SUED+18+i*36, py=62+(i%2)*6, wav=t*6+i*1.7;
+      ctx.fillStyle='#c8ccd6';ctx.fillRect(px,py,.8,26);
+      for(let k=0;k<12;k++) {
+        const fx=px+1+k*2, fy=py+Math.sin(wav-k*.5)*(1.4+k*.18);
+        ctx.fillStyle=(Math.floor(k/3)+i)%2?'#f4f6ff':'#1d4fb8';ctx.fillRect(fx,fy,2.1,11);
+        ctx.fillStyle='#00000022';if(Math.sin(wav-k*.5)>.3) ctx.fillRect(fx,fy,2.1,11);
+      }
     }
-    // Floodlights flare and pyro smoke drifts across the curve.
-    for(const [x,y] of [[40,14],[150,4],[236,4],[346,14]]) {
-      const f=ctx.createRadialGradient(x,y,0,x,y,34);
-      f.addColorStop(0,'#ffffffee');f.addColorStop(.18,'#fff8d888');f.addColorStop(1,'#fff8d800');
-      ctx.fillStyle=f;ctx.fillRect(x-34,y-34,68,68);
+    // Floodlight beams through the haze, slowly sweeping.
+    ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<4;i++) {
+      const x=[40,150,236,346][i], sweep=Math.sin(t*.4+i*1.6)*30;
+      const beam=ctx.createLinearGradient(x,10,x+sweep,170);
+      beam.addColorStop(0,'#fff4d02a');beam.addColorStop(1,'#fff4d000');
+      ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(x-4,12);ctx.lineTo(x+4,12);ctx.lineTo(x+sweep+44,176);ctx.lineTo(x+sweep-44,176);ctx.fill();
     }
-    for(let i=0;i<9;i++) {
-      const x=(200+i*31+t*8*(1+i%3))%460-40, y=70+((i*37)%40)+Math.sin(t+i)*4;
-      const s=ctx.createRadialGradient(x,y,0,x,y,30);
-      s.addColorStop(0,'#c8d0e055');s.addColorStop(1,'#c8d0e000');
-      ctx.fillStyle=s;ctx.fillRect(x-30,y-30,60,60);
+    for(const [x,y] of [[20,8],[98,8],[186,8],[274,8],[362,8]]) {
+      const f=ctx.createRadialGradient(x,y,0,x,y,30);
+      f.addColorStop(0,'#ffffffcc');f.addColorStop(.2,'#fff8d855');f.addColorStop(1,'#fff8d800');
+      ctx.fillStyle=f;ctx.fillRect(x-30,y-30,60,60);
     }
-    // Blue flares in the curve.
-    for(let i=0;i<6;i++) {
-      const x=224+i*26, y=126+Math.sin(i)*3;
-      const on=Math.sin(t*14+i*3)>-.6;
+    // Blue and red flares burning in the curve, sparks rising.
+    for(let i=0;i<7;i++) {
+      const x=SUED+14+i*25, y=106-(i%3)*12;
+      const on=Math.sin(t*(9+i)+i*3)>-.7;
       if(!on) continue;
-      const f=ctx.createRadialGradient(x,y,0,x,y,9);
-      f.addColorStop(0,'#bfe0ffee');f.addColorStop(.4,'#3a7cffaa');f.addColorStop(1,'#3a7cff00');
-      ctx.fillStyle=f;ctx.fillRect(x-9,y-9,18,18);
+      const c=i%3===1?'#ff5a3a':'#3a7cff';
+      const f=ctx.createRadialGradient(x,y,0,x,y,12+Math.sin(t*20+i)*2);
+      f.addColorStop(0,'#ffffffee');f.addColorStop(.25,c+'cc');f.addColorStop(1,c+'00');
+      ctx.fillStyle=f;ctx.fillRect(x-14,y-14,28,28);
+      for(let k=0;k<3;k++) {
+        const u=(t*1.4+k*.33+i*.17)%1;
+        ctx.fillStyle=c;ctx.fillRect(x+Math.sin(u*9+i+k)*4,y-u*22,1,1);
+      }
+    }
+    // Camera flashes popping in the stands.
+    for(let i=0;i<5;i++) {
+      const k=Math.floor(t*3+i*.37), on=((k*7919+i*104729)%13)===0;
+      if(!on) continue;
+      const x=(k*97+i*61)%W, y=40+((k*53+i*17)%70);
+      const f=ctx.createRadialGradient(x,y,0,x,y,5);f.addColorStop(0,'#ffffffff');f.addColorStop(1,'#ffffff00');
+      ctx.fillStyle=f;ctx.fillRect(x-5,y-5,10,10);
+    }
+    ctx.globalCompositeOperation='source-over';
+    // Pyro smoke drifting across the stands.
+    for(let i=0;i<10;i++) {
+      const x=(SUED-40+i*31+t*7*(1+i%3))%460-40, y=60+((i*37)%50)+Math.sin(t+i)*4;
+      const s=ctx.createRadialGradient(x,y,0,x,y,34);
+      s.addColorStop(0,(i%3===1?'#e0b0b0':'#b8c4e0')+'40');s.addColorStop(1,'#c8d0e000');
+      ctx.fillStyle=s;ctx.fillRect(x-34,y-34,68,68);
     }
     ctx.restore();
   }
-  return {drawStreet,drawTram,drawStadium,tramSide,length:STREET};
+  // Drawn over the fight: photographers at the edge of the track.
+  function stadiumFront(t) {
+    if(!front) return;
+    stamp(front,0);
+    for(const [i,x] of [[0,30],[1,66],[2,338],[3,376]].map(([i,x])=>[i,x])) {
+      const k=Math.floor(t*2.3+i*.61);
+      if(((k*31+i*7)%9)!==0) continue;
+      const f=ctx.createRadialGradient(x,H-17,0,x,H-17,22);
+      f.addColorStop(0,'#ffffffee');f.addColorStop(.3,'#ffffff55');f.addColorStop(1,'#ffffff00');
+      ctx.fillStyle=f;ctx.fillRect(x-22,H-39,44,44);
+    }
+  }
+  return {drawStreet,drawTram,drawStadium,stadiumFront,tramSide,length:STREET};
 })();

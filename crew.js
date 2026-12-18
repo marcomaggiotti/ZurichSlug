@@ -202,39 +202,132 @@ const Crew = (() => {
     }
     ctx.restore();
   }
-  // Breath offsets for the torso and head bands, in screen pixels. Kept to
-  // half-pixel steps so it reads as hand-drawn frames, not a smooth tween.
-  function breathPose(p) {
-    const e=p.effort||0, ph=p.breath*Math.PI*2;
-    const step=v=>Math.round(v*2)/2;
-    // A calm breath is a slow sine. A pant is a quick exhale and a short
-    // hold, so the shoulders drop fast and climb back in two beats.
-    const calm=Math.sin(ph);
-    const pant=Math.pow(Math.max(0,Math.sin(ph)),.6)-Math.max(0,-Math.sin(ph))*.55;
-    const wave=calm*(1-e)+pant*e;
-    const late=Math.sin(ph-.85)*(1-e)+(Math.pow(Math.max(0,Math.sin(ph-.85)),.6)-Math.max(0,-Math.sin(ph-.85))*.55)*e;
-    const hunch=e*e;
-    return {
-      torsoY:step(-wave*(.5+1.1*e)+hunch*1.5),
-      torsoX:step(p.facing*(hunch*1.5+Math.max(0,wave)*.5*e)),
-      headY:step(-late*(.5+1.3*e)+hunch*2.5),
-      headX:step(p.facing*(hunch*2.5+Math.sin(ph*.5)*.5*(1-e))),
-      sway:step(Math.sin(ph*.5)*.5*(1-e))
-    };
+  // Panting frames. The whole standing figure (outfit included) is drawn
+  // into a buffer at 4x and then redrawn row by row through a smooth bend:
+  // knees give, hips go back, the spine curves forward, the chest swells,
+  // the shoulders lift and the head lags a beat. No cuts, so no seams.
+  // The breath is stepped into six poses per cycle, like drawn frames.
+  // Hand-drawn hands-on-knees pant cycle, four frames per friend, cut from
+  // the character sheet as drawn, breath puffs included. idle is the
+  // standing height on that sheet, used to match the in-game size.
+  const pantSheet=new Image();
+  if(typeof document!=='undefined') pantSheet.src='assets/panting.png';
+  const pantArt={
+    lucky:{idle:58,frames:[[1,1,39,56,16.5],[55,1,42,52,17.5],[109,1,48,57,17.5],[163,1,47,59,15.5]]},
+    uli:{idle:61,frames:[[1,65,38,53,17.1],[55,65,50,50,16.1],[109,65,47,54,15.6],[163,65,47,58,15.5]]},
+    marco:{idle:65,frames:[[1,129,42,54,18],[55,129,50,51,17.5],[109,129,50,54,17.6],[163,129,52,53,17]]},
+    bibi:{idle:69,frames:[[1,193,39,58,16.8],[55,193,46,55,17.4],[109,193,48,59,16.4],[163,193,48,62,16.3]]}
+  };
+
+  function drawnPant(p,hero,x,foot) {
+    const art=pantArt[hero.id];
+    if(!art || !pantSheet.complete || !pantSheet.naturalWidth) return false;
+    if(typeof Wardrobe!=='undefined' && Wardrobe.worn?.(hero.id)) return false;
+    const [sx,sy,sw,sh,anchor]=art.frames[Math.floor(((p.breath||0)%1)*4)%4];
+    const k=hero.height/art.idle;
+    ctx.save();
+    ctx.translate(x,foot);ctx.scale(p.facing,1);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(pantSheet,sx,sy,sw,sh,-anchor*k,-sh*k,sw*k,sh*k);
+    ctx.restore();
+    return true;
+  }
+  const S=4, buffer=typeof document!=='undefined'?document.createElement('canvas'):null;
+  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+  const STEPS=6;
+  function breathWave(ph,e) {
+    const s=Math.sin(ph);
+    const pant=Math.pow(Math.max(0,s),.6)-Math.max(0,-s)*.55;
+    return s*(1-e)+pant*e;
+  }
+  function pantPose(p,h) {
+    const e=p.effort||0;
+    const ph=Math.floor(((p.breath||0)%1)*STEPS)/STEPS*Math.PI*2;
+    const bend=Math.round(smooth(p.bend||0)*4)/4;
+    // A slow sigh now and then once calm: lean back, chest up.
+    const c=(p.calmT||0)-2.6, k=c>0?c%7:9;
+    const sigh=k<1.4?Math.sin(Math.PI*Math.floor(k/1.4*STEPS)/STEPS):0;
+    return {bend,sigh,amp:.45+.75*e+.15*bend,w:breathWave(ph,e),late:breathWave(ph-1.05,e),h};
+  }
+  // The pose as a bent spine: for each height in the standing sprite, where
+  // that row's spine point lands and how far the row is turned. Legs bend
+  // at the knee, the back curves forward from the hips, and the head rides
+  // rigidly on the neck, tipped back up so the face still looks ahead.
+  function skeleton(q) {
+    const {bend,sigh,amp,w,late,h}=q;
+    const hip=h*.44, torso=h*.56, neck=hip+torso*.74, step=1/S;
+    const lean=bend*(.68+.05*amp*w)-sigh*.1;
+    const pts=[];
+    // Legs: shorter (knees give), knees forward, hips pushed back.
+    for(let v=0;v<=hip+1e-6;v+=step) {
+      const t=v/hip;
+      pts.push({x:bend*h*(.09*Math.sin(Math.PI*t)-.07*t),y:v*(1-.1*bend),a:0,sc:1});
+    }
+    let x=pts[pts.length-1].x, y=pts[pts.length-1].y, a=0;
+    for(let v=hip+step;v<=h+24;v+=step) {
+      const d=v-hip, u=Math.min(1,d/torso);
+      // Breathing stretches the upper back and lifts the shoulders; the
+      // head lags behind the chest.
+      const stretch=1+amp*w*.07*Math.exp(-Math.pow((u-.55)/.25,2))+sigh*.06*(u<.75);
+      if(v<neck) a=lean*smooth(u/.6);
+      else a=lean*.12-amp*(late-w)*.04;
+      const up=v<neck?step*stretch:step;
+      x+=Math.sin(a)*up;y+=Math.cos(a)*up;
+      pts.push({x,y,a,sc:1+amp*w*.07*Math.exp(-Math.pow((u-.42)/.18,2))*(1-.3*bend)});
+    }
+    return pts;
+  }
+  function bendRow(v,q) {
+    const pts=skeleton(q), i=Math.max(0,Math.min(pts.length-1,Math.round(v*S)));
+    return {dx:pts[i].x,v:pts[i].y};
   }
   function panting(p,hero,x,foot,body) {
-    const b=breathPose(p), h=hero.height;
-    const legs=Math.round(foot-h*.43), neck=Math.round(foot-h*.76);
-    const band=(top,bottom,dx,dy)=>{
-      ctx.save();
-      ctx.beginPath();ctx.rect(x-40,top,80,bottom-top);ctx.clip();
-      ctx.translate(dx,dy);
-      body();
-      ctx.restore();
-    };
-    band(legs,foot+4,0,0);
-    band(neck,legs,b.torsoX+b.sway,b.torsoY);
-    band(foot-h-20,neck,b.headX+b.sway,b.headY);
+    const h=hero.height, f=p.facing, q=pantPose(p,h);
+    if((p.bend||0)>=.35 && drawnPant(p,hero,x,foot)) {if(q.bend>.4) sweat(p,x,foot,h,q);return;}
+    const BW=84, BH=Math.ceil(h+24), base=3;
+    if(!buffer) {body();return;}
+    if(buffer.width!==BW*S || buffer.height!==BH*S) {buffer.width=BW*S;buffer.height=BH*S;}
+    const g=buffer.getContext('2d'), main=ctx;
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,buffer.width,buffer.height);
+    g.globalAlpha=1;g.imageSmoothingEnabled=false;
+    g.setTransform(S,0,0,S,S*(BW/2-x),S*(BH-base-foot));
+    ctx=g;
+    try {body();} finally {ctx=main;}
+    const pts=skeleton(q);
+    ctx.save();
+    ctx.imageSmoothingEnabled=false;
+    // Below the boots (shadow, dust) unchanged.
+    ctx.drawImage(buffer,0,(BH-base)*S,buffer.width,base*S,x-BW/2,foot,BW,base);
+    // Then every row from the boots up, placed on the spine and turned.
+    const over=1/S*1.7;
+    for(let r=(BH-base)*S-1;r>=0;r--) {
+      const k=(BH-base)*S-1-r, pt=pts[Math.min(k,pts.length-1)];
+      const w=BW*pt.sc;
+      if(pt.a===0) {
+        ctx.drawImage(buffer,0,r,buffer.width,1,x+f*pt.x-w/2,foot-pt.y-1/S,w,over);
+      } else {
+        ctx.save();
+        ctx.translate(x+f*pt.x,foot-pt.y);ctx.rotate(f*pt.a);
+        ctx.drawImage(buffer,0,r,buffer.width,1,-w/2,-1/S,w,over);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+    if(q.bend>.4) sweat(p,x,foot,h,q);
+  }
+  // Sweat flicks off the brow and drips to the ground while bent over.
+  function sweat(p,x,foot,h,q) {
+    const f=p.facing, brow=bendRow(h*.86,q);
+    const bx=x+f*(brow.dx+h*.14), by=foot-brow.v, base=ctx.globalAlpha;
+    for(let k=0;k<2;k++) {
+      const t=((p.breath||0)*.7+k*.5)%1;
+      const dx=f*(t*5+k*2), dy=t*t*(foot-by);
+      ctx.globalAlpha=base*Math.min(1,(1-t)*3)*Math.min(1,(q.bend-.4)*3);
+      ctx.fillStyle='#bfe6ff';ctx.fillRect(Math.round(bx+dx),Math.round(by+dy),1,2);
+      ctx.fillStyle='#ffffff';ctx.fillRect(Math.round(bx+dx),Math.round(by+dy),1,1);
+      if(t>.9) {ctx.fillStyle='#bfe6ff88';ctx.fillRect(Math.round(bx+dx)-1,foot-1,3,1);}
+    }
+    ctx.globalAlpha=base;
   }
   function backdrop() {
     if (!drawLangstrasseBackdrop(1,2)) drawSoftBg(0);

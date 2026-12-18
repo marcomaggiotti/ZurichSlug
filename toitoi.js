@@ -299,6 +299,15 @@ const ToiToi=(()=>{
     const w=booth.w, top=-h;
     ctx.save();
     if (shake) ctx.translate(Math.sin(State.runTime*70)*shake*1.6,0);
+    // Pixel-art booth / chest from the mecha atlas.
+    if (Mecha.part(armour?'chest':'booth',0,0)) {
+      if (door>0) {
+        rect(-8.4,top+7,16.8*door,h-8,'#08142c');
+        rect(-8.4+16.8*door,top+7,1.2,h-8,light);
+      }
+      ctx.restore();
+      return;
+    }
     rect(-w/2-1,top+3,w+2,h-3,ink);
     round(-w/2,top+2,w,h-2,2,blue);
     round(-w/2-1,top,w+2,5,3,deep);
@@ -325,6 +334,15 @@ const ToiToi=(()=>{
     const len=-hipY;
     const kneeX=hipX+len*.32+stride*.4, kneeY=hipY+len*.42;
     const ankX=footX-len*.14, ankY=footY-len*.2;
+    if (Mecha.ready()) {
+      const f=near?'':'_far';
+      if (len>2) {
+        Mecha.part('foot'+f,footX,footY);
+        Mecha.limb('thigh'+f,hipX,hipY,kneeX,kneeY,14);
+        Mecha.limb('shin'+f,kneeX,kneeY,ankX,ankY,13);
+      }
+      return;
+    }
     ctx.lineCap='round';ctx.lineJoin='round';
     ctx.strokeStyle=ink;ctx.lineWidth=5;
     ctx.beginPath();ctx.moveTo(hipX,hipY);ctx.lineTo(kneeX,kneeY);ctx.lineTo(ankX,ankY);ctx.lineTo(footX,footY-1.5);ctx.stroke();
@@ -351,6 +369,7 @@ const ToiToi=(()=>{
   }
   // Tall angular pylon over each shoulder.
   function pylon(x,y,near,flush) {
+    if (Mecha.part((flush?'pylon_flush':'pylon')+(near?'':'_far'),x,y)) return;
     const c=near?blue:deep, edge=near?light:blue;
     ctx.save();ctx.translate(x,y);ctx.scale(.85,.8);ctx.translate(-x,-y);
     poly(ink,x-5.6,y+1,x-6.6,y-15,x+1,y-19,x+6,y-14,x+5.6,y+1);
@@ -367,6 +386,15 @@ const ToiToi=(()=>{
   }
   // Long narrow head with a forward horn and a green visor.
   function head(x,y,lit,look) {
+    if (Mecha.part(lit?'head_lit':'head_off',x,y,look)) {
+      if (lit) {
+        ctx.save();ctx.globalCompositeOperation='lighter';
+        const g=ctx.createRadialGradient(x+5,y-5.4,0,x+5,y-5.4,8);
+        g.addColorStop(0,'#9dff5a66');g.addColorStop(1,'#9dff5a00');
+        ctx.fillStyle=g;ctx.fillRect(x-4,y-14,18,18);ctx.restore();
+      }
+      return;
+    }
     ctx.save();ctx.translate(x,y);ctx.rotate(look);ctx.scale(1.2,1.2);
     poly(ink,-5,2,-5.6,-6,-1,-10,6,-8,7.6,-3,5,2);
     poly(blue,-4.2,1.4,-4.6,-5.6,-.6,-9,5.4,-7.2,6.8,-3,4.4,1.4);
@@ -390,6 +418,19 @@ const ToiToi=(()=>{
   // Front arm holding the twin vulcan: thin upper arm, armoured forearm.
   function gunArm(sx,sy,recoil,flash,barrel,unfold) {
     const ex=sx+3, ey=sy+8*unfold, hx=sx+9, hy=sy+9*unfold;
+    if (Mecha.ready()) {
+      Mecha.limb('arm',sx,sy,ex,ey,9);Mecha.limb('arm',ex,ey,hx,hy,9);
+      Mecha.part('gun',hx+recoil,hy);
+      if (flash>0) {
+        ctx.save();ctx.globalCompositeOperation='lighter';
+        const y=hy+(barrel?1.6:-1.6), x=hx+recoil+19;
+        const g=ctx.createRadialGradient(x+3,y,0,x+3,y,9);
+        g.addColorStop(0,'#fff6d0ff');g.addColorStop(.4,'#ffb03a99');g.addColorStop(1,'#ff6a0000');
+        ctx.fillStyle=g;ctx.fillRect(x-6,y-9,18,18);ctx.restore();
+        ctx.fillStyle='#fff6b0';ctx.beginPath();ctx.moveTo(x,y-3);ctx.lineTo(x+8,y);ctx.lineTo(x,y+3);ctx.fill();
+      }
+      return;
+    }
     ctx.lineCap='round';
     ctx.strokeStyle=ink;ctx.lineWidth=3.4;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.lineTo(hx,hy);ctx.stroke();
     ctx.strokeStyle=steel;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.lineTo(hx,hy);ctx.stroke();
@@ -410,6 +451,11 @@ const ToiToi=(()=>{
   }
   function backArm(sx,sy,phase) {
     const swing=Math.sin(phase)*2;
+    if (Mecha.ready()) {
+      Mecha.limb('arm_far',sx,sy,sx-2+swing,sy+9,9);Mecha.limb('arm_far',sx-2+swing,sy+9,sx+1+swing,sy+16,9);
+      Mecha.part('hand',sx+.6+swing,sy+16.6);
+      return;
+    }
     ctx.lineCap='round';
     ctx.strokeStyle=ink;ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx-2+swing,sy+9);ctx.lineTo(sx+1+swing,sy+16);ctx.stroke();
     ctx.strokeStyle='#2a3450';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx-2+swing,sy+9);ctx.lineTo(sx+1+swing,sy+16);ctx.stroke();
@@ -440,29 +486,39 @@ const ToiToi=(()=>{
     // Hunched forward like a predator; more when walking.
     ctx.rotate(.06+(r.lean||0)+(powered?0:.05));
     // Hip block with hazard stripes and the exhausts.
-    round(-10,-4,20,6,2,ink);rect(-9,-3.2,18,3.6,'#3a4566');
-    for (let k=-8;k<8;k+=3) poly(k%2?amber:'#1a1a22',k,-3.2,k+1.5,-3.2,k+.5,.4,k-1,.4);
-    rect(-15,-34,3.4,12,ink);rect(-14.4,-33,2.2,10,'#6e7da0');
+    if (!Mecha.ready()) {
+      round(-10,-4,20,6,2,ink);rect(-9,-3.2,18,3.6,'#3a4566');
+      for (let k=-8;k<8;k+=3) poly(k%2?amber:'#1a1a22',k,-3.2,k+1.5,-3.2,k+.5,.4,k-1,.4);
+      rect(-15,-34,3.4,12,ink);rect(-14.4,-33,2.2,10,'#6e7da0');
+    }
     if (powered && Math.floor(r.t*6)%4===0) rect(-15,-37-((r.t*20)%4),3,2,'#d8e2f2aa');
     // Back pylon and back arm behind the chest.
     if (pyU>0) {ctx.save();ctx.translate(-11,-29);ctx.rotate(-.18-.5*(1-pyU));ctx.translate(11,29);pylon(-11,-29+6*(1-pyU),false,true);ctx.restore();}
     if (armU>0) backArm(-6,-26,r.walk);
     // The booth is the chest. Cockpit slot shows the pilot.
     cabin(30,0,0,true);
-    round(-7.4,-27,14.8,4.8,1.8,'#06142c');
-    if (r.mounted) {
-      const hero=Crew.current();
-      rect(-1,-26.2,5,3,hero.color);rect(1,-25.6,3,2,'#ffe1c2');
+    if (Mecha.ready()) {
+      // The pilot in the cockpit window.
+      if (r.mounted) {
+        const hero=Crew.current();
+        rect(-.6,-24.4,5,3.2,hero.color);rect(1.2,-25,2.8,2.2,'#ffe1c2');
+      }
+    } else {
+      round(-7.4,-27,14.8,4.8,1.8,'#06142c');
+      if (r.mounted) {
+        const hero=Crew.current();
+        rect(-1,-26.2,5,3,hero.color);rect(1,-25.6,3,2,'#ffe1c2');
+      }
+      rect(-6.8,-26.6,2.4,1,'#9fe3ff');
+      // Collar plates in white.
+      poly(white,-11,-30,11,-30,8,-34,-8,-34);
+      rect(-8,-34,16,1,shade);
     }
-    rect(-6.8,-26.6,2.4,1,'#9fe3ff');
-    // Collar plates in white.
-    poly(white,-11,-30,11,-30,8,-34,-8,-34);
-    rect(-8,-34,16,1,shade);
     // Front pylon, then the head on its neck, out of the roof.
     if (pyU>0) {ctx.save();ctx.translate(11,-29);ctx.rotate(.18+.5*(1-pyU));ctx.translate(-11,29);pylon(11,-29+6*(1-pyU),true,false);ctx.restore();}
     if (headU>0) {
       const hy=-34-7*headU;
-      rect(-1.6,hy+1,3.2,-hy-34+1,ink);rect(-1,hy+1,2,-hy-34,steel);
+      if (!Mecha.limb('arm',0,-33,.6,hy+1,9)) {rect(-1.6,hy+1,3.2,-hy-34+1,ink);rect(-1,hy+1,2,-hy-34,steel);}
       head(1,hy,powered && r.boot<=0 ? true : powered && Math.floor(r.boot*20)%2===0,powered?0:.25);
     }
     if (armU>0) gunArm(9,-25,r.flash>0?-1.5:0,r.flash,r.barrel,armU);
