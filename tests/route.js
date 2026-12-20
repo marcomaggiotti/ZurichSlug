@@ -155,6 +155,9 @@ mock.playKlaus = (expectMusic) => {
   assert(Letzi.active());assert.equal(State.mode,'PLAY');assert.equal(Drops.level(),5);
   assert.equal(State.player.hero,hero);
   n+=mock.playLetzi(!!expectMusic);
+  assert(Limmat.active());assert.equal(State.mode,'PLAY');
+  assert.equal(State.player.hero,hero);
+  n+=mock.playLimmat(!!expectMusic);
   assert(Train.active());assert.equal(State.mode,'PLAY');
   assert.equal(State.player.hero,hero);
   n+=mock.rideTrain(!!expectMusic);
@@ -276,7 +279,7 @@ mock.playLetzi = (render=false, opts={}) => {
   }
   keys.forEach(release);
   assert(!Letzi.active(),'Level 2 should finish. '+JSON.stringify(Letzi.status()));
-  assert(Train.active(),'Train after Letzigrund');
+  assert(Limmat.active(),'The Limmat after Letzigrund');
   assert(seen.formed && seen.crash && seen.hammer && seen.sweep,'Kurve patterns '+JSON.stringify(seen));
   assert(!ride || seen.robot,'Rode the Toi-Toi');
   assert(seen.wrecked,'The Coop goes up after its fight');
@@ -284,5 +287,119 @@ mock.playLetzi = (render=false, opts={}) => {
   assert(State.missionStats.staff>=27,'Staff '+State.missionStats.staff);
   assert.equal(State.missionStats.kurve,1);
   mock.letziSeen=seen;
+  return n;
+};
+
+// Level 3: down the Limmat on a jet-ski. Rösti, three banker ambushes and
+// the flying mainframe, played with ordinary inputs against the same cues.
+mock.playLimmat = (render=false, opts={}) => {
+  const {press,release,step}=window.RUSTED_CANNON;
+  const mid=e=>e.x+e.w/2;
+  const keys=['d','a','x','s','c','z','arrowup'];
+  const seen={robot:false,arenas:new Set(),attacks:new Set(),chairs:false,desk:false,waves:false,swoop:false,reboot:false,angry:false,jumps:0};
+  const ride=opts.robot!==false;
+  // Step out of a mark, but never into the edge of the screen.
+  const away=(mark,x)=>{
+    release('a');release('d');
+    const left=x-State.camX<40, right=State.camX+W-x<40;
+    press(right || (!left && mark>x) ? 'a' : 'd');
+  };
+  // The safest spot within a short ride of x, given marks about to be hit.
+  const safest=(marks,x,reach,avoid)=>{
+    let best=x, score=-1;
+    for(let c=State.camX+24;c<=State.camX+W-24;c+=6) {
+      if(Math.abs(c-x)>reach || (avoid!=null && Math.abs(c-avoid)<38)) continue;
+      const d=Math.min(...marks.map(m=>Math.abs(m-c)));
+      if(d>score+.5 || (Math.abs(d-score)<.5 && Math.abs(c-x)<Math.abs(best-x))) {score=d;best=c;}
+    }
+    return best;
+  };
+  let n=0;
+  while(State.mode==='PLAY' && Limmat.active() && ++n<24000) {
+    keys.forEach(release);
+    const p=State.player, s=Limmat.status();
+    if(!p.alive) {step();continue;}
+    const x=mid(p);
+    const face=t=>{const dx=t-x; if(Math.sign(dx) && p.facing!==Math.sign(dx)) press(dx>0?'d':'a');};
+    if(s.toitoi?.riding) seen.robot=true;
+    if(s.phase==='river') {
+      const foes=State.entities.filter(e=>e.alive && e.banker);
+      const booth=State.level.toitoi?.booths?.find(b=>b.state==='idle' && b.x>State.camX+10 && b.x<State.camX+W-10);
+      if(s.locked) seen.arenas.add(s.arena);
+      if(ride && booth && !p.riding && !p.boarding && !seen.robot) {
+        if(Math.abs(x-booth.x)<8 && p.onGround) press('arrowup'); else press(booth.x>x?'d':'a');
+      } else if(foes.length) {
+        const near=foes.slice().sort((a,b)=>Math.abs(mid(a)-x)-Math.abs(mid(b)-x))[0];
+        face(mid(near));
+        press('z');
+        if(p.grenadeCd<=0 && !p.riding) press('c');
+        for(const e of foes) {
+          if(e.attack) seen.attacks.add(e.attack);
+          if(e.action==='windup' && e.windup<.14) {
+            if(e.attack==='gold') {if(e.high) press('s'); else press('x');}
+            if(e.attack==='case' && Math.abs(e.mark-x)<30) away(e.mark,x);
+          }
+          if(e.action==='ram' && (x-mid(e))*e.facing>0 && Math.abs(x-mid(e))<46 && p.onGround) press('x');
+          if(e.action==='slap' && Math.abs(mid(e)-x)<30) away(mid(e),x);
+        }
+        for(const m of s.cases) if(Math.abs(m-x)<28) away(m,x);
+        for(const b of State.bullets) if(b.from==='enemy') {
+          const ahead=(x-b.x)*Math.sign(b.vx);
+          const high=b.y<GROUND_BASE-18;
+          if(ahead>-6 && ahead<(high?60:36)) {if(high) {release('x');press('s');} else press('x');}
+        }
+      } else {
+        // Between ambushes: steer for the next rösti, jumping for the high ones.
+        const next=Limmat.rosti().filter(r=>!r.taken && r.x>x-6 && r.x<State.camX+W-20).sort((a,b)=>a.x-b.x)[0];
+        if(next) {
+          if(Math.abs(next.x-x)>4) press(next.x>x?'d':'a');
+          if(Math.abs(next.x-x)<26 && next.y<GROUND_BASE-30) {
+            if(p.onGround) {press('x');seen.jumps++;}
+            else if(next.y<GROUND_BASE-70 && p.vy>-1) press('x');
+          }
+        } else if(x<State.camX+W*.4) press('d');
+      }
+    } else if(s.boss) {
+      const k=s.boss;
+      if(k.stage==='fight') {
+        if(k.angry) seen.angry=true;
+        const dx=k.x-x, gap=Math.abs(dx);
+        face(k.x);
+        press('z');
+        if(k.mode==='reboot') {
+          seen.reboot=true;
+          if(gap>60) press(dx>0?'d':'a');
+          if(p.grenadeCd<=0) press('c');
+        } else if(gap<52) {release('a');release('d');press(dx>0?'a':'d');}
+        if(k.mode==='chairs') seen.chairs=true;
+        if(k.mode==='desk') seen.desk=true;
+        if(k.mode==='swoop') {seen.swoop=true;release('x');press('s');}
+        if(k.marks.length) {
+          const to=safest(k.marks,x,90,k.x);
+          if(Math.abs(to-x)>3) {release('a');release('d');press(to>x?'d':'a');}
+        }
+        if(k.mark!=null && Math.abs(k.mark-x)<34) away(k.mark,x);
+        for(const w of k.waves) {
+          seen.waves=true;
+          const ahead=(x-w.x)*w.dir;
+          if(w.rolling && ahead>0 && ahead<26 && p.onGround) {release('s');press('x');}
+        }
+      }
+    }
+    if(s.phase==='boss' && !seen.bossAt) seen.bossAt=n;
+    if(render && n%40===0) mock.frames(); else step();
+  }
+  keys.forEach(release);
+  seen.frames=n;
+  assert(!Limmat.active(),'Level 3 should finish. '+JSON.stringify(Limmat.status()));
+  assert(Train.active(),'The last train after the Limmat');
+  assert.equal(seen.arenas.size,3,'Three ambushes');
+  for(const a of ['gold','case','ram']) assert(seen.attacks.has(a),'Banker attack '+a+' '+JSON.stringify([...seen.attacks]));
+  assert(seen.chairs && seen.desk && seen.waves && seen.swoop && seen.reboot && seen.angry,'Mainframe patterns '+JSON.stringify(seen));
+  assert(!ride || seen.robot,'Rode the Toi-Toi on the river');
+  assert(State.missionStats.bankers>=14,'Bankers '+State.missionStats.bankers);
+  assert(State.missionStats.rosti>=20,'Rösti '+State.missionStats.rosti);
+  assert.equal(State.missionStats.mainframe,1);
+  mock.limmatSeen=seen;
   return n;
 };

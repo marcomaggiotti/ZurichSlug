@@ -1,4 +1,5 @@
-"""Draws the TOI-BOT and Die Kurve parts as pixel art into assets/mecha.png.
+"""Draws the TOI-BOT street booth and Die Kurve parts as pixel art into
+assets/mecha.png.
 
 Run from the game folder:  python3 tools/make-mecha-art.py
 It prints the atlas table that mecha.js keeps (name: x, y, w, h, pivot).
@@ -17,7 +18,7 @@ def add(name, part, far=False, **kw):
         atlas.add(name + '_far', darker(img), part.pivot_px())
     return img
 
-# ---------------------------------------------------------------- TOI-BOT
+# ------------------------------------------------------- TOI-BOT booth
 def sign(p, x, y, s):
     """The TOI TOI sticker with its red heart."""
     p.flat('rect', x, y, x + s, y + s * 1.05, color=(246, 248, 252, 255), r=.4)
@@ -29,156 +30,31 @@ def sign(p, x, y, s):
     p.flat('ellipse', hx, hy - r, hx + 2 * r, hy + r, color=(230, 36, 46, 255))
     p.flat('poly', [(hx - 2 * r, hy + r * .1), (hx + 2 * r, hy + r * .1), (hx, hy + r * 2.4)], color=(230, 36, 46, 255))
 
-def booth(h, chest=False):
-    """The blue booth, foot at (0,0). As the robot's chest it is 30 tall and
-    wears white collar armour, a cockpit window and the hip block."""
+def street_booth(h=44):
+    """The booth on the street, in the drawn TOI-BOT's colours: cream walls
+    in a blue frame, the red siren on the roof, the TOI TOI sticker."""
     top = -h
-    p = Part((-17, top - (6 if chest else 2), 13, 4 if chest else 1), (0, 0))
-    if chest:
-        # Exhaust stack behind the shoulder.
-        p.shape('rect', -15.4, -35, -11.6, -21, mat='steel', bevel=1.2, r=.8)
-        p.shape('rect', -15.8, -36, -11.2, -33.6, mat='dark', bevel=.6, r=.5)
-        # Hip block.
-        p.shape('rect', -10.5, -4.5, 10.5, 2.5, mat='dark', bevel=1.4, r=2)
-    # Shell: walls, roof cap, a raised door with vents.
-    p.shape('rect', -11, top + 2, 11, 0, mat='blue', bevel=2.2, r=1.8)
-    p.shape('rect', -12, top, 12, top + 5, mat='blue2', bevel=1.6, r=2.4)
-    p.shape('rect', -8.4, top + 7, 8.4, -1, mat='blue', bevel=1.0, z=.6, r=1)
-    if not chest:
-        for k in range(4):
-            p.groove([(-5.5, top + 8.6 + k * 1.3), (5.5, top + 8.6 + k * 1.3)], .4)
-    p.groove([(-9.6, top + 6), (-9.6, -1.5)], .4)
-    p.groove([(9.6, top + 6), (9.6, -1.5)], .4)
-    for x in (-10, -6, -2, 2, 6, 10):
-        p.rivet(x, top + 2.4)
-    # Door handle and the vacant / occupied slider.
-    p.shape('rect', -7.6, top + h * .5, -5.2, top + h * .5 + 4.4, mat='dark', bevel=.6, z=.8, r=.6)
-    p.flat('rect', 5.2, top + h * .44, 7.4, top + h * .44 + 1.4, color=(84, 220, 120, 255))
-    # Base skirt.
-    p.shape('rect', -11.6, -2, 11.6, 0, mat='blue2', bevel=.7, r=.5)
-    if chest:
-        sign(p, -5.5, top + 12, 11)
-        # Cockpit window over the door, and the white collar armour.
-        p.shape('rect', -7.4, top + 4.6, 7.4, top + 9, mat='glass', bevel=1.2, z=1, r=1.4)
-        p.flat('poly', [(-6.6, top + 5.2), (-4.4, top + 5.2), (-5.6, top + 8.4), (-6.8, top + 8.4)], color=(160, 220, 255, 110))
-        p.shape('poly', [(-11.8, -29.6), (11.8, -29.6), (8.6, -34.4), (-8.6, -34.4)], mat='white', bevel=1.4)
-        p.shape('rect', -12.6, -20, -10, -6, mat='white', bevel=1, r=1)
-        p.shape('rect', 10, -20, 12.6, -6, mat='white', bevel=1, r=1)
-        for y in (-18, -8):
-            p.rivet(-11.3, y); p.rivet(11.3, y)
-        # Hazard stripes on the hip.
-        for k in range(-9, 9, 3):
-            p.flat('poly', [(k, -3.4), (k + 1.6, -3.4), (k + .4, 1.4), (k - 1.2, 1.4)], color=(255, 207, 58, 255))
-    else:
-        sign(p, -5.5, top + 15, 11)
+    p = Part((-15, top - 8, 15, 1), (0, 0))
+    p.shape('rect', -11, top + 2, 11, 0, mat='ivory', bevel=2.2, r=1.8)
+    p.shape('rect', -11.4, top + 3, -8.8, 0, mat='blue', bevel=.9, r=.8)
+    p.shape('rect', 8.8, top + 3, 11.4, 0, mat='blue', bevel=.9, r=.8)
+    p.shape('rect', -12.4, top, 12.4, top + 5, mat='ivory', bevel=1.6, r=2.6)
+    p.shape('rect', -11.6, top + 4.2, 11.6, top + 5.6, mat='navy', bevel=.5, r=.4)
+    # The siren: a red dome on a dark collar.
+    p.shape('rect', -3.4, top - 1.6, 3.4, top + .6, mat='dark', bevel=.6, r=.6)
+    p.shape('ellipse', -3, top - 7, 3, top - .6, mat='red', dome=True)
+    # Door with vents, handle and the vacant slider.
+    p.shape('rect', -7.6, top + 7, 7.6, -1.2, mat='ivory', bevel=1.0, z=.6, r=1)
+    for k in range(4):
+        p.groove([(-5, top + 8.6 + k * 1.3), (5, top + 8.6 + k * 1.3)], .4)
+    p.shape('rect', -6.8, top + h * .5, -4.6, top + h * .5 + 4.4, mat='dark', bevel=.6, z=.8, r=.6)
+    p.flat('rect', 4.6, top + h * .44, 6.8, top + h * .44 + 1.4, color=(84, 220, 120, 255))
+    p.shape('rect', -11.8, -2, 11.8, 0, mat='navy', bevel=.7, r=.5)
+    sign(p, -5.5, top + 15, 11)
     return p
 
-add('booth', booth(44))
-add('chest', booth(30, True))
+add('booth', street_booth())
 
-def thigh():
-    p = Part((-5, -3, 5, 16), (0, 0))
-    p.shape('line', [(0, 0), (0, 14)], 3, mat='steel', dome=True)
-    p.shape('poly', [(-4.2, -1), (4, -1.4), (3.6, 10), (0, 13.6), (-3.4, 10.6)], mat='blue', bevel=1.8)
-    p.shape('poly', [(-3.2, 1), (-1.6, 1), (-1.2, 9), (-2.6, 9.6)], mat='white', bevel=.6, z=1.4)
-    p.rivet(1.6, 2); p.rivet(1.2, 8)
-    p.shape('ellipse', -2.6, -2.6, 2.6, 2.6, mat='dark', dome=True)
-    return p
-
-def shin():
-    p = Part((-4.5, -3, 4.5, 15), (0, 0))
-    p.shape('line', [(0, 0), (0, 13)], 2.6, mat='steel', dome=True)
-    p.shape('poly', [(-3.4, .4), (3.4, .4), (2.6, 12.6), (-2.6, 12.6)], mat='white', bevel=1.6)
-    p.shape('rect', -.8, 2, .8, 11.4, mat='blue', bevel=.5, z=1.6)
-    p.shape('ellipse', -2.7, -2.7, 2.7, 2.7, mat='orange', dome=True, shine=1.4)
-    return p
-
-def foot():
-    p = Part((-8, -9, 10, 1.5), (0, 0))
-    p.shape('line', [(0, -2), (-3.4, -7.4)], 2.4, mat='steel', dome=True)
-    p.shape('poly', [(-6, 0), (8, 0), (6.4, -4), (-4.2, -4.8)], mat='steel', bevel=1.4)
-    p.shape('poly', [(5, -1.8), (9.4, 0), (5, 0)], mat='orange', bevel=.5)
-    p.shape('poly', [(-6.4, 0), (-3, -2.2), (-2.4, 0)], mat='orange', bevel=.5)
-    p.shape('ellipse', -1.8, -9, 1.8, -5.4, mat='dark', dome=True)
-    p.groove([(-3.6, -2.2), (5.6, -2.2)], .4)
-    return p
-
-def pylon(flush=False):
-    sx, sy = .85, .8
-    q = lambda pts: [(x * sx, y * sy) for x, y in pts]
-    p = Part((-6.2, -26 if flush else -17, 6, 1.5), (0, 0))
-    p.shape('poly', q([(-5.6, 1), (-6.6, -15), (1, -19), (6, -14), (5.6, 1)]), mat='blue', bevel=2)
-    p.shape('poly', q([(-5.2, -14), (1, -18.2), (1.6, -16), (-4.4, -12.4)]), mat='white', bevel=.8, z=1.2)
-    p.flat('rect', -4 * sx, -9 * sy, 4.4 * sx, -7.4 * sy, color=(255, 138, 31, 255))
-    for k in range(3):
-        p.groove([((-3 + k * 2.4) * sx, -6 * sy), ((-3 + k * 2.4) * sx, -2 * sy)], .5)
-    p.rivet(-3.6 * sx, -1.2 * sy); p.rivet(3.6 * sx, -1.2 * sy)
-    if flush:
-        p.shape('rect', -2.4 * sx, -25 * sy, 3.4 * sx, -16.5 * sy, mat='chrome', bevel=1.2, r=.8)
-        p.shape('ellipse', -1.2 * sx, -24.6 * sy, 2.2 * sx, -22 * sy, mat='glass', dome=True)
-        p.flat('ellipse', 0, -23.6 * sy, 1 * sx, -22.6 * sy, color=(190, 230, 255, 255))
-    return p
-
-def head(lit):
-    s = 1.2
-    q = lambda pts: [(x * s, y * s) for x, y in pts]
-    p = Part((-7, -21, 13, 4), (0, 0))
-    # Amber horn sweeping forward and up.
-    p.shape('poly', q([(0, -8.6), (9, -17), (10.6, -16.4), (3, -7.2)]), mat='amber', bevel=.8)
-    p.shape('poly', q([(-5, 2), (-5.6, -6), (-1, -10), (6, -8), (7.6, -3), (5, 2)]), mat='blue', bevel=2.2)
-    p.shape('poly', q([(-4.6, -5.6), (-.6, -9), (1.4, -8.4), (-3.2, -4.6)]), mat='white', bevel=.7, z=1.5)
-    p.shape('poly', q([(.6, 1.6), (6.6, -1.8), (7.2, .4), (4.6, 2.6)]), mat='white', bevel=.9, z=.8)
-    p.shape('rect', .2 * s, -5.8 * s, 7 * s, -3.2 * s, mat='glass', bevel=.8, z=1.4, r=.6)
-    c = (157, 255, 90, 255) if lit else (40, 72, 56, 255)
-    p.flat('rect', 1.2 * s, -5.2 * s, 3.2 * s, -3.8 * s, color=c)
-    p.flat('rect', 4 * s, -5.2 * s, 6.2 * s, -3.8 * s, color=c)
-    if lit:
-        p.flat('rect', 1.4 * s, -5.1 * s, 2 * s, -4.6 * s, color=(230, 255, 210, 255))
-    p.groove([(-4 * s, -1 * s), (3 * s, -1 * s)], .4)
-    for k in range(3):
-        p.flat('rect', (-3.6 + k * 1.4) * s, .2 * s, (-2.9 + k * 1.4) * s, 1.4 * s, color=(8, 24, 60, 255))
-    return p
-
-def gun():
-    p = Part((-6, -5, 19.5, 7), (0, 0))
-    p.shape('rect', 6, -3, 17.4, -.4, mat='chrome', dome=True, r=1)
-    p.shape('rect', 6, .4, 17.4, 3, mat='chrome', dome=True, r=1)
-    p.shape('rect', 7, -3.6, 15.6, 3.6, mat='steel', bevel=.9, r=.8, z=.4)
-    for k in (8.4, 11, 13.6):
-        p.flat('rect', k, -3.2, k + 1, 3.2, color=(10, 12, 22, 255))
-    p.shape('rect', 15.8, -3.8, 18.6, 3.8, mat='dark', bevel=.8, r=.6)
-    p.flat('ellipse', 17, -2.4, 18.4, -1, color=(4, 6, 10, 255))
-    p.flat('ellipse', 17, 1, 18.4, 2.4, color=(4, 6, 10, 255))
-    p.shape('rect', -4, -4, 7.4, 4, mat='steel', bevel=1.6, r=1.6)
-    p.shape('rect', -3, -5, 6, -3.4, mat='chrome', bevel=.6, r=.5, z=1)
-    p.shape('ellipse', -5.2, .6, .2, 6.2, mat='orange', dome=True)
-    p.groove([(-3.6, 0), (6.4, 0)], .4)
-    p.rivet(4.6, 2.4)
-    return p
-
-def armseg(length=9, width=3):
-    p = Part((-width, -width, width, length + width), (0, 0))
-    p.shape('line', [(0, 0), (0, length)], width, mat='steel', dome=True)
-    p.shape('ellipse', -1.6, -1.6, 1.6, 1.6, mat='dark', dome=True)
-    return p
-
-def hand():
-    p = Part((-3, -3, 3, 3), (0, 0))
-    p.shape('rect', -2.2, -2, 2.2, 2, mat='dark', bevel=1, r=1)
-    p.flat('rect', -2, 1.2, -1, 2.2, color=(255, 138, 31, 255))
-    return p
-
-add('thigh', thigh(), far=True)
-add('shin', shin(), far=True)
-add('foot', foot(), far=True)
-add('pylon', pylon(), far=True)
-add('pylon_flush', pylon(True), far=True)
-add('head_lit', head(True))
-add('head_off', head(False))
-add('gun', gun())
-add('arm', armseg())
-add('arm_far', armseg(), far=False)
-add('hand', hand())
 
 
 # ------------------------------------------------------------- DIE KURVE

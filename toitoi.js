@@ -1,14 +1,34 @@
-// A blue portable toilet that turns into a walking battle robot. Step up to
-// it, press ↑ and the booth shakes, then rises on two long legs: shoulder
-// pylons swing up, a horned head pops out of the roof and a twin vulcan arm
-// folds down. C fires a Feldschlösschen can that catches fire and explodes. Arcade super-vehicle rules: it has its own health bar and soaks
-// up every hit; ↓ + X ejects; wreck it and the hero pops out unhurt.
-// Booths stand in every level. Movement goes through moveActor, so the robot
-// walks the Langstrasse, the Badenerstrasse and the train's carriage roofs.
+// A portable toilet that turns into a walking battle robot. Step up to it,
+// press ↑ and the booth shakes, flashes and rises on two legs: the drawn
+// TOI-BOT (assets/toibot.png) with its horned head, red siren and machine
+// gun. C opens the belly hatch and fires a Feldschlösschen can that catches
+// fire and explodes. Arcade super-vehicle rules: it has its own health bar
+// and soaks up every hit; ↓ + X ejects; wreck it and the hero pops out
+// unhurt. Booths stand in every level. Movement goes through moveActor, so
+// the robot walks the Langstrasse, the Badenerstrasse and the train roofs.
 const ToiToi=(()=>{
-  const blue='#1f86e0', light='#62b8ff', deep='#0b4f9c', ink='#0a1530', steel='#33405e', chrome='#a9bddc';
-  const white='#e9eff7', shade='#aeb9cc', orange='#ff8a1f', amber='#ffcf4a', eye='#9dff5a';
-  const booth={w:22,h:44}, tall=58, low=43, wide=30;
+  const ACCENT='#62b8ff', INK='#0a1530', FLAME='#ff8a1f', BOOTH_BLUE='#1f86e0';
+  const BOOTH={w:22,h:44};
+  // The robot's box in game units, standing and squatting.
+  const ROBOT={w:30,h:58,squatH:43};
+  // Seconds for each step of climbing in: door, shaking, unfolding.
+  const BOARDING={enter:.42,shake:.5,unfold:.7};
+  // How far past a booth or parked robot the hero can still reach it.
+  const REACH=7;
+  // Below this share of its armour the robot smokes and its bar turns red.
+  const LOW_ARMOUR=.35;
+  // Gameplay tuning: damage in enemy hit points, times in seconds, speeds
+  // in game units per frame.
+  const TUNE={
+    armour:8,                      // hits it soaks on normal difficulty
+    walkSpeed:1.3, jumpVy:-4.2, ejectVy:-3.6,
+    squatRate:6,                   // a full squat takes 1/6 s
+    landingFall:2.2, landingRadius:26, landingDamage:1.2,
+    stompDamage:2, stompBounce:-2.6, stompCooldown:.45,
+    gunCooldown:.13, gunDamage:.7, gunSpeed:6.2,   // about 5.4 damage a second
+    cannonCooldown:2.8, canDamage:4, canRadius:30,
+    ramDamage:.5, ramCooldown:.8, ramShove:200,
+  };
   const state=()=>State.level?.toitoi||null;
   const robot=()=>state()?.robot||null;
   const riding=()=>!!(robot()?.mounted && robot().alive);
@@ -32,42 +52,64 @@ const ToiToi=(()=>{
     return true;
   }
 
+  // The drawn TOI-BOT, cut from the sheet by tools/cut-toibot.py:
+  // per animation [x, y, w, h, anchor x, anchor y]; the anchor is the
+  // siren over the ground line. The sheet faces left.
+  const botArt=new Image();
+  botArt.src='assets/toibot.png';
+  const BOT={"idle":[[0,0,122,149,72.0,151.0],[124,0,119,150,70.0,152.0],[245,0,119,150,69.0,152.0],[366,0,119,150,69.0,152.0],[487,0,119,149,67.5,151.0],[608,0,120,149,69.0,151.0],[730,0,119,150,69.0,152.0]],"walk":[[851,0,129,138,62.5,141.0],[982,0,162,141,62.0,141.0],[1146,0,173,141,71.0,141.0],[0,152,139,141,61.5,141.0],[141,152,149,141,55.0,141.0],[292,152,157,141,80.5,141.0],[451,152,147,141,60.5,141.0],[600,152,120,141,60.0,141.0]],"run":[[722,152,138,135,62.0,140.0],[862,152,192,135,63.0,138.0],[1056,152,181,136,64.0,138.0],[0,295,173,136,63.5,139.0],[175,295,179,138,66.0,140.0],[356,295,170,137,64.0,138.0],[528,295,158,134,62.0,135.0],[688,295,126,135,63.0,135.0]],"shoot":[[816,295,126,133,71.5,135.0],[944,295,147,132,87.0,134.0],[1093,295,146,131,91.0,134.0],[1241,295,147,132,90.5,135.0],[0,435,149,134,93.0,136.0]],"cannon":[[151,435,118,165,62.0,167.0],[271,435,120,164,60.5,167.0],[393,435,120,164,62.0,166.0],[515,435,121,172,80.5,174.0],[638,435,122,179,82.0,181.0],[762,435,124,182,78.5,185.0],[888,435,118,165,61.0,168.0],[1008,435,116,167,62.0,169.0]],"sign":{"idle":[[1126,435,47,47,75.0,55.5],[1175,435,47,47,73.0,56.5],[1224,435,47,47,72.0,56.5],[1273,435,47,47,72.0,56.5],[1322,435,47,47,72.0,55.5],[0,619,47,47,72.0,55.5],[49,619,47,47,72.0,56.5]],"walk":[[98,619,41,41,71.5,49.0],[141,619,45,45,69.5,48.5],[188,619,45,45,78.5,49.5],[235,619,45,45,69.5,48.5],[282,619,41,41,65.5,49.0],[325,619,41,41,86.5,49.0],[368,619,41,41,66.5,49.0],[411,619,41,41,66.5,49.0]],"run":[[454,619,41,41,72.5,44.0],0,0,[497,619,39,39,75.0,43.0],[538,619,39,39,76.0,43.0],[579,619,41,41,74.5,43.0],[622,619,39,39,73.0,44.0],[663,619,39,39,71.0,45.0]],"shoot":[[704,619,41,41,74.5,50.0],[747,619,41,41,90.5,49.0],[790,619,41,41,94.5,49.0],[833,619,41,41,94.5,50.0],[876,619,45,45,97.5,50.5]],"cannon":[[923,619,47,47,67.0,54.5],[972,619,47,47,65.0,55.5],[1021,619,47,47,67.0,54.5],[1070,619,47,47,66.0,63.5],[1119,619,47,47,67.0,70.5],[1168,619,47,47,68.0,75.5],[1217,619,49,49,66.5,57.5],[1268,619,47,47,66.0,56.5]]}};
+  const botReady=()=>botArt.complete && botArt.naturalWidth>0;
+  const BOT_SCALE=.41;                                   // game units per sheet pixel
+  const BOT_SIZE={idle:1,walk:1,run:1,shoot:1.1,cannon:.92}; // rows are drawn at slightly different sizes
+  const HIP=60;                                          // sheet pixels from the ground to the hips
+  // Belly cannon timeline, [drawn frame, seconds] each. The can leaves at
+  // CANNON_LAUNCH_AT and the feet stay planted until CANNON_PLANTED_UNTIL.
+  const CANNON=[[0,.05],[1,.05],[2,.05],[3,.05],[4,.16],[5,.08],[6,.08],[7,.08]];
+  const CANNON_LAUNCH_AT=.22, CANNON_PLANTED_UNTIL=.36, CANNON_END=CANNON.reduce((t,f)=>t+f[1],0);
+  function cannonFrame(t) {
+    for (const [f,d] of CANNON) {if (t<d) return f;t-=d;}
+    return CANNON[CANNON.length-1][0];
+  }
+
+  // -- Booths and boarding ----------------------------------------------
   // Where each level keeps the booths.
-  const spots={street:[430,2830],letzi:[140],stadium:[22],train:[44]};
+  const spots={street:[430,2830],letzi:[140],stadium:[22],train:[44],limmat:[150,1300]};
   function setup(xs) {
-    State.level.toitoi={booths:xs.map(x=>({x,w:booth.w,h:booth.h,state:'idle',t:0,shake:0})),robot:null,used:0};
+    State.level.toitoi={booths:xs.map(x=>({x,w:BOOTH.w,h:BOOTH.h,state:'idle',t:0,shake:0})),robot:null,used:0};
   }
   function clear() {
     const p=State.player;
-    if (riding() && p) restore(p);
+    if (riding() && p) restoreHeroBox(p);
     if (State.level) State.level.toitoi=null;
   }
-  function restore(p) {
+  function restoreHeroBox(p) {
     const foot=p.y+p.h;
     Object.assign(p,{w:16,h:p.standingH||32,crouch:false,riding:false,hidden:false});
     p.y=foot-p.h;
   }
-  // While mounted the player IS the robot: same box, same position.
-  function fit(p,r) {
+  // While mounted the hero IS the robot: same box, same position.
+  function fitHeroToRobot(p,r) {
     const foot=r.y+r.h;
     p.riding=true; p.hidden=false;
     p.w=r.w; p.h=r.h; p.x=r.x; p.y=foot-r.h; p.facing=r.facing;
     p.vx=0; p.vy=r.vy; p.onGround=r.onGround;
   }
-  function follow(r,p) {
+  function syncRobotToHero(r,p) {
     r.x=p.x; r.y=p.y; r.w=p.w; r.h=p.h; r.vy=p.vy; r.onGround=p.onGround;
   }
-  function near(p) {
+  // The parked robot or idle booth the hero is standing at, if any.
+  function reachableRide(p) {
     const s=state();
     if (!s || !p?.alive || p.riding || p.boarding) return null;
     const r=s.robot;
-    if (r && r.alive && !r.mounted && Math.abs(mid(p)-mid(r))<r.w/2+7 && p.y+p.h>r.y+8) return r;
-    return s.booths.find(b=>b.state==='idle' && Math.abs(mid(p)-b.x)<booth.w/2+7 && p.onGround)||null;
+    if (r && r.alive && !r.mounted && Math.abs(mid(p)-mid(r))<r.w/2+REACH && p.y+p.h>r.y+8) return r;
+    return s.booths.find(b=>b.state==='idle' && Math.abs(mid(p)-b.x)<BOOTH.w/2+REACH && p.onGround)||null;
   }
   // Horizontal limits for the robot in the current scene.
   function bounds() {
     const len=State.level?.length||W;
     if (typeof Letzi!=='undefined' && Letzi.active()) return [Letzi.left(),Math.min(len,Letzi.right())];
+    if (typeof Limmat!=='undefined' && Limmat.active()) return [State.camX+4,Math.min(len,State.camX+W-4)];
     if (Train.active()) return [-1e5,1e5];
     return [Math.max(0,State.camX+2),Math.min(len,State.camX+W-2)];
   }
@@ -77,125 +119,167 @@ const ToiToi=(()=>{
   function drive(p,dt) {
     const s=state();
     if (!s) return false;
-    for (const b of s.booths) {
-      b.t+=dt; b.shake=Math.max(0,b.shake-dt);
-      if (b.state==='enter' && b.t>=.42) {b.state='shake';b.t=0;AudioFX.dent();}
-      else if (b.state==='shake' && b.t>=.5) {b.state='unfold';b.t=0;AudioFX.heavy();burst(b.x,GROUND_BASE-4,12,light);}
-      else if (b.state==='unfold' && b.t>=.7) {
-        b.state='gone';
-        build(b,p);
-      }
-    }
+    for (const b of s.booths) advanceBooth(b,p,dt);
     const r=s.robot;
     if (r) tickRobot(r,dt);
-    if (p.boarding) {
-      const b=p.boarding;
-      p.vx=0;p.vy=0;
-      if (b.state==='enter') p.x+=(b.x-p.w/2-p.x)*Math.min(1,dt*14);
-      if (b.state==='gone') p.boarding=null;
-      return true;
-    }
+    if (p.boarding) {walkIntoBooth(p,dt);return true;}
     if (!p.alive) return false;
-    if (!p.riding) {
-      const target=near(p);
-      if (target && upTap()) {
-        if (target.robot) mount(p,target);
-        else {
-          target.state='enter';target.t=0;target.shake=.5;
-          p.boarding=target;p.hidden=true;p.vx=0;
-          s.used++;
-          AudioFX.ui();
-          caption('Besetzt!', Crew.current().name, 1);
-        }
-        return true;
-      }
-      return false;
-    }
-    if (!r || !r.alive) {restore(p);return false;}
+    if (!p.riding) return tryBoarding(p,s);
+    if (!r || !r.alive) {restoreHeroBox(p);return false;}
     pilot(p,r,dt);
     return true;
   }
+  // Climbing in: the door shuts, the booth shakes, then it unfolds.
+  function advanceBooth(b,p,dt) {
+    b.t+=dt; b.shake=Math.max(0,b.shake-dt);
+    if (b.state==='enter' && b.t>=BOARDING.enter) {b.state='shake';b.t=0;AudioFX.dent();}
+    else if (b.state==='shake' && b.t>=BOARDING.shake) {b.state='unfold';b.t=0;AudioFX.heavy();burst(b.x,GROUND_BASE-4,12,ACCENT);}
+    else if (b.state==='unfold' && b.t>=BOARDING.unfold) {
+      b.state='gone';
+      assembleRobot(b,p);
+    }
+  }
+  function walkIntoBooth(p,dt) {
+    const b=p.boarding;
+    p.vx=0;p.vy=0;
+    if (b.state==='enter') p.x+=(b.x-p.w/2-p.x)*Math.min(1,dt*14);
+    if (b.state==='gone') p.boarding=null;
+  }
+  // ↑ at a booth starts climbing in; at a parked robot it remounts.
+  function tryBoarding(p,s) {
+    const target=reachableRide(p);
+    if (!target || !upTap()) return false;
+    if (target.robot) mount(p,target);
+    else enterBooth(p,target,s);
+    return true;
+  }
+  function enterBooth(p,b,s) {
+    b.state='enter';b.t=0;b.shake=.5;
+    p.boarding=b;p.hidden=true;p.vx=0;
+    s.used++;
+    AudioFX.ui();
+    caption('Besetzt!', Crew.current().name, 1);
+  }
 
-  function build(b,p) {
+  // -- The robot ---------------------------------------------------------
+  function assembleRobot(b,p) {
     const s=state();
-    const cfg=difficultyConfig();
-    // Eight hits of armour on normal: a shield, not a free pass.
-    const hp=Math.round(8*(cfg.playerHp>=9?1.25:cfg.playerHp<=6?.85:1));
-    s.robot={robot:true,x:b.x-wide/2,y:GROUND_BASE-tall,w:wide,h:tall,hp,maxHp:hp,alive:true,mounted:false,
+    const hp=robotArmour();
+    s.robot={robot:true,x:b.x-ROBOT.w/2,y:GROUND_BASE-ROBOT.h,w:ROBOT.w,h:ROBOT.h,hp,maxHp:hp,alive:true,mounted:false,
       facing:p.facing||1,vx:0,vy:0,onGround:true,shootCd:0,blastCd:0,flash:0,hurt:0,t:0,walk:0,
-      squat:0,unfold:1,stompCd:0,ramCd:0,explodeT:0,barrel:0,lean:0,boot:0};
+      squat:0,unfold:1,stompCd:0,ramCd:0,explodeT:0,barrel:0,lean:0,boot:0,shootT:0,shots:0,cannonT:null};
     p.y=GROUND_BASE-p.h;
     mount(p,s.robot);
     State.shake=4;
-    floatText(b.x-24,GROUND_BASE-70,'TOI-BOT!',light);
-    caption('TOI-BOT online. Spül-Kanone bereit!', 'TOI-BOT', 2);
+    floatText(b.x-24,GROUND_BASE-70,'TOI-BOT!',ACCENT);
+    caption('TOI-BOT online. Bier-Kanone bereit!', 'TOI-BOT', 2);
+  }
+  // A shield, not a free pass: a little more armour on easy, less on hard.
+  function robotArmour() {
+    const cfg=difficultyConfig();
+    return Math.round(TUNE.armour*(cfg.playerHp>=9?1.25:cfg.playerHp<=6?.85:1));
   }
   function mount(p,r) {
     r.mounted=true;r.boot=.5;
     p.boarding=null;
-    fit(p,r);
+    fitHeroToRobot(p,r);
     p.invuln=Math.max(p.invuln,.3);
     AudioFX.pickup();
   }
   function eject(p,r,hurt=false) {
-    r.mounted=false;
-    follow(r,p);
-    restore(p);
+    r.mounted=false;r.cannonT=null;
+    syncRobotToHero(r,p);
+    restoreHeroBox(p);
     p.x=mid(r)-p.w/2;
     p.y=r.y-p.h+12;
-    p.vy=-3.6;p.vx=0;p.onGround=false;
+    p.vy=TUNE.ejectVy;p.vx=0;p.onGround=false;
     p._airJumpReady=true;
     p.invuln=Math.max(p.invuln,hurt?1.6:.6);
-    // Stand the empty robot back up to full height.
-    const foot=r.y+r.h;r.h=tall;r.y=foot-tall;r.squat=0;
+    standRobotUp(r);
     AudioFX.jump();
   }
+  // Stand an empty robot back up to full height.
+  function standRobotUp(r) {
+    const foot=r.y+r.h;r.h=ROBOT.h;r.y=foot-ROBOT.h;r.squat=0;
+  }
 
+  const TIMERS=['flash','hurt','shootCd','blastCd','stompCd','ramCd','boot'];
   function tickRobot(r,dt) {
     r.t+=dt;
-    r.flash=Math.max(0,r.flash-dt);
-    r.hurt=Math.max(0,r.hurt-dt);
-    r.shootCd=Math.max(0,r.shootCd-dt);
-    r.blastCd=Math.max(0,r.blastCd-dt);
-    r.stompCd=Math.max(0,r.stompCd-dt);
-    r.ramCd=Math.max(0,r.ramCd-dt);
-    r.boot=Math.max(0,r.boot-dt);
+    for (const k of TIMERS) r[k]=Math.max(0,r[k]-dt);
+    r.shootT=Math.max(0,(r.shootT||0)-dt);
     if (!r.alive) {
       r.explodeT=Math.max(0,r.explodeT-dt);
       if (r.explodeT===0) state().robot=null;
       return;
     }
-    if (!r.mounted) {
-      // A parked robot settles and powers down, head bowed.
-      r.vx=0;
-      r.vy=Math.min(6,r.vy+.2);r.y+=r.vy;
-      if (r.y+r.h>=GROUND_BASE) {r.y=GROUND_BASE-r.h;r.vy=0;r.onGround=true;}
-      r.lean+=(0-r.lean)*Math.min(1,dt*6);
-    }
+    if (!r.mounted) settleParked(r,dt);
+  }
+  // A parked robot settles and powers down, head bowed.
+  function settleParked(r,dt) {
+    r.vx=0;
+    r.vy=Math.min(6,r.vy+.2);r.y+=r.vy;
+    if (r.y+r.h>=GROUND_BASE) {r.y=GROUND_BASE-r.h;r.vy=0;r.onGround=true;}
+    r.lean+=(0-r.lean)*Math.min(1,dt*6);
   }
 
+  // The hero's box is the truth (a train fall or a shove moves the hero,
+  // not the robot), so the robot copies it before and after every move.
   function pilot(p,r,dt) {
     const mx=moveX();
-    // The player is the truth: a train fall or a shove moves p, not r.
-    follow(r,p);
+    syncRobotToHero(r,p);
     const crouch=crouchHeld() && p.onGround;
     if (crouch && jumpTap()) {eject(p,r);return;}
-    r.squat=clamp(r.squat+(crouch?dt*6:-dt*6),0,1);
-    if (mx && !crouch) r.facing=Math.sign(mx);
-    const speed=crouch?0:mx*1.3;
+    r.squat=clamp(r.squat+(crouch?dt*TUNE.squatRate:-dt*TUNE.squatRate),0,1);
+    const planted=advanceCannon(r,dt);
+    const speed=steer(r,mx,crouch,planted,dt);
+    footsteps(p,r,speed,dt);
+    if (jumpTap() && p.onGround && !crouch && !planted) {p.vy=TUNE.jumpVy;p.onGround=false;AudioFX.jump();}
+    const wasAir=!p.onGround, fall=p.vy;
+    walk(p,r,speed,dt);
+    if (State.level.train?.fall) {syncRobotToHero(r,p);return;}
+    if (p.onGround && wasAir && fall>TUNE.landingFall) heavyLanding(p);
+    if (p.vy>1 && r.stompCd<=0) stomp(p,r);
+    syncRobotToHero(r,p);
+    p.crouch=r.squat>.5;
+    p.anim='idle';
+    if ((shootHeld()||shootTap()) && r.shootCd<=0 && !planted) fireGun(p,r,speed);
+    if (grenadeTap() && r.blastCd<=0 && r.cannonT==null) fireCannon(p,r);
+    if (r.ramCd<=0 && Math.abs(speed)>.2) ram(r);
+  }
+  // Belly cannon: the robot plants its feet, the hatch drops open and the
+  // can leaves on the fire frame. True while the feet are planted.
+  function advanceCannon(r,dt) {
+    if (r.cannonT==null) return false;
+    const before=r.cannonT;
+    r.cannonT+=dt;
+    if (before<CANNON_LAUNCH_AT && r.cannonT>=CANNON_LAUNCH_AT) launchCan(r);
+    const planted=r.cannonT<CANNON_PLANTED_UNTIL;
+    if (r.cannonT>=CANNON_END) r.cannonT=null;
+    return planted;
+  }
+  // Turning, walking speed and the forward lean. Returns the speed.
+  function steer(r,mx,crouch,planted,dt) {
+    if (mx && !crouch && !planted) r.facing=Math.sign(mx);
+    const speed=crouch||planted?0:mx*TUNE.walkSpeed;
     r.vx=speed;
     r.lean+=((speed?.09*Math.sign(speed)*r.facing:0)-r.lean)*Math.min(1,dt*8);
+    return speed;
+  }
+  // Every step lands with a thud, a little shake and a puff of dust.
+  function footsteps(p,r,speed,dt) {
     const before=r.walk;
     r.walk+=Math.abs(speed)*dt*6.5;
-    if (p.onGround && Math.abs(speed)>.1 && Math.floor(r.walk/Math.PI)!==Math.floor(before/Math.PI)) {
-      State.shake=Math.max(State.shake,1.2);
-      AudioFX.land();
-      State.particles.push({x:mid(r)-r.facing*6,y:p.y+p.h-2,vx:-r.facing*.3,vy:-.25,t:.3,col:'#b8c4dd',s:2});
-    }
-    if (jumpTap() && p.onGround && !crouch) {p.vy=-4.2;p.onGround=false;AudioFX.jump();}
-    const wasAir=!p.onGround, fall=p.vy;
-    // Height first (squatting), then move like any actor in this scene.
-    const h=Math.round(tall-r.squat*(tall-low));
+    const newStep=Math.floor(r.walk/Math.PI)!==Math.floor(before/Math.PI);
+    if (!(p.onGround && Math.abs(speed)>.1 && newStep)) return;
+    State.shake=Math.max(State.shake,1.2);
+    AudioFX.land();
+    State.particles.push({x:mid(r)-r.facing*6,y:p.y+p.h-2,vx:-r.facing*.3,vy:-.25,t:.3,col:'#b8c4dd',s:2});
+  }
+  // Height first (squatting), then move like any actor in this scene,
+  // kept inside the scene's limits.
+  function walk(p,r,speed,dt) {
+    const h=Math.round(ROBOT.h-r.squat*(ROBOT.h-ROBOT.squatH));
     if (h!==p.h) {p.y+=p.h-h;p.h=h;}
     p.facing=r.facing;
     p.vx=speed;
@@ -203,56 +287,60 @@ const ToiToi=(()=>{
     const [left,right]=bounds();
     if (p.x<left) {p.x=left;p.vx=0;}
     if (p.x>right-p.w) {p.x=right-p.w;p.vx=0;}
-    if (State.level.train?.fall) {follow(r,p);return;}
-    if (p.onGround && wasAir && fall>2.2) {
-      // Super-vehicle landing: a heavy thud that rattles nearby enemies.
-      State.shake=Math.max(State.shake,3);
-      AudioFX.heavy();
-      burst(mid(p),p.y+p.h-2,10,'#cfd8ec');
-      for (const en of State.entities) {
-        if (!en.alive || en.type!=='enemy' || en.boss) continue;
-        if (Math.abs(mid(en)-mid(p))<26 && en.y+en.h>p.y+p.h-6) damageEnemy(en,1.2,mid(p));
-      }
+  }
+  // Super-vehicle landing: a heavy thud that rattles nearby enemies.
+  function heavyLanding(p) {
+    State.shake=Math.max(State.shake,3);
+    AudioFX.heavy();
+    burst(mid(p),p.y+p.h-2,10,'#cfd8ec');
+    for (const en of State.entities) {
+      if (!en.alive || en.type!=='enemy' || en.boss) continue;
+      if (Math.abs(mid(en)-mid(p))<TUNE.landingRadius && en.y+en.h>p.y+p.h-6) damageEnemy(en,TUNE.landingDamage,mid(p));
     }
-    // Stomp anyone the robot lands on.
-    if (p.vy>1 && r.stompCd<=0) {
-      for (const en of State.entities) {
-        if (!en.alive || en.type!=='enemy') continue;
-        const feet={x:p.x+3,y:p.y+p.h-4,w:p.w-6,h:6};
-        if (aabb(feet,en)) {damageEnemy(en,2,mid(p));p.vy=-2.6;r.stompCd=.45;AudioFX.dent();break;}
-      }
+  }
+  // Landing on an enemy stomps it and bounces the robot back up.
+  function stomp(p,r) {
+    const feet={x:p.x+3,y:p.y+p.h-4,w:p.w-6,h:6};
+    for (const en of State.entities) {
+      if (!en.alive || en.type!=='enemy') continue;
+      if (aabb(feet,en)) {damageEnemy(en,TUNE.stompDamage,mid(p));p.vy=TUNE.stompBounce;r.stompCd=TUNE.stompCooldown;AudioFX.dent();break;}
     }
-    follow(r,p);
-    p.crouch=r.squat>.5;
-    p.anim='idle';
-    // Twin vulcan on the front arm. Low when squatting, so a crouching
-    // robot still hits kneeling cashiers and shopping trolleys.
-    if ((shootHeld()||shootTap()) && r.shootCd<=0) {
-      // About 5.4 damage a second: a little under the pistol, but endless.
-      r.shootCd=.13;r.flash=.06;r.barrel=(r.barrel+1)%2;
-      const y=r.y+(r.squat>.5?22:27)+r.barrel*3;
-      const x=r.facing>0?r.x+r.w+12:r.x-16;
-      fireBullet({x,y,vx:6.2*r.facing,vy:(r.barrel?.12:-.12),dmg:.7,from:'player',kind:'heavy',w:6,h:3,life:.9});
-      State.particles.push({x,y:y+1,vx:.4*r.facing,vy:0,t:.06,col:'#fff',s:8,sprite:'muzzle'});
-      if (r.barrel) AudioFX.heavy();
+  }
+  // Twin vulcan, out of the drawn gun's muzzle. It sinks with the squat, so
+  // a crouching robot still hits kneeling cashiers and shopping trolleys.
+  function fireGun(p,r,speed) {
+    r.shootCd=TUNE.gunCooldown;r.flash=.06;r.barrel=(r.barrel+1)%2;
+    r.shootT=.18;r.shots=(r.shots||0)+1;
+    const y=r.y+26.5+r.barrel*2;
+    const x=r.facing>0?mid(r)+30:mid(r)-36;
+    fireBullet({x,y,vx:TUNE.gunSpeed*r.facing,vy:(r.barrel?.12:-.12),dmg:TUNE.gunDamage,from:'player',kind:'heavy',w:6,h:3,life:.9});
+    // Standing, the drawn firing frames carry their own flash.
+    if (!botReady() || Math.abs(speed)>.1 || !p.onGround) State.particles.push({x,y:y+1,vx:.4*r.facing,vy:0,t:.06,col:'#fff',s:8,sprite:'muzzle'});
+    if (r.barrel) AudioFX.heavy();
+  }
+  // C: on the ground the hatch opens first (see advanceCannon); in the air
+  // the can leaves at once.
+  function fireCannon(p,r) {
+    r.blastCd=TUNE.cannonCooldown;
+    if (p.onGround && botReady()) {r.cannonT=0;AudioFX.dent();}
+    else launchCan(r);
+  }
+  // Walking into an enemy deals light damage and shoves it away.
+  function ram(r) {
+    for (const en of State.entities) {
+      if (!en.alive || en.type!=='enemy' || en.boss) continue;
+      if (aabb(r,en)) {damageEnemy(en,TUNE.ramDamage,mid(r));Night.launch(en,r.facing,TUNE.ramShove);r.ramCd=TUNE.ramCooldown;break;}
     }
-    // C: a Feldschlösschen can out of the gun arm. It leaves slowly, picks
-    // up speed, catches fire and blows up on whatever it hits.
-    if (grenadeTap() && r.blastCd<=0) {
-      r.blastCd=2.8;r.flash=.1;
-      const y=r.y+(r.squat>.5?20:25);
-      const x=r.facing>0?r.x+r.w+8:r.x-18;
-      fireBullet({x,y,vx:2.2*r.facing,dmg:4,from:'player',kind:'beer',w:10,h:7,life:1.8,radius:30,accel:.32,max:7.2});
-      AudioFX.grenade();
-      floatText(mid(r)-14,r.y-12,'PROST!',light);
-    }
-    // Ramming deals light damage and shoves the target away.
-    if (r.ramCd<=0 && Math.abs(speed)>.2) {
-      for (const en of State.entities) {
-        if (!en.alive || en.type!=='enemy' || en.boss) continue;
-        if (aabb(r,en)) {damageEnemy(en,.5,mid(r));Night.launch(en,r.facing,200);r.ramCd=.8;break;}
-      }
-    }
+  }
+  // A Feldschlösschen can out of the belly hatch. It leaves slowly, picks up
+  // speed, catches fire and blows up on whatever it hits.
+  function launchCan(r) {
+    r.flash=.1;
+    const y=r.y+20, x=mid(r)+r.facing*6-5;
+    fireBullet({x,y,vx:2.2*r.facing,dmg:TUNE.canDamage,from:'player',kind:'beer',w:10,h:7,life:1.8,radius:TUNE.canRadius,accel:.32,max:7.2});
+    for (let i=0;i<5;i++) State.particles.push({x:mid(r)+r.facing*(4+i*2),y:y+4,vx:r.facing*(.3+Math.random()*.6),vy:-.2-Math.random()*.4,t:.5,col:'#d8c8b0',s:3});
+    AudioFX.grenade();
+    floatText(mid(r)-14,r.y-12,'PROST!',ACCENT);
   }
 
   // Called by damagePlayer. The robot soaks up the hit for its pilot.
@@ -279,312 +367,139 @@ const ToiToi=(()=>{
   }
   function respawn(p) {
     const r=robot();
-    if (r && r.mounted) {r.mounted=false;follow(r,p);const foot=r.y+r.h;r.h=tall;r.y=foot-tall;r.squat=0;}
-    restore(p);
+    if (r && r.mounted) {r.mounted=false;syncRobotToHero(r,p);standRobotUp(r);}
+    restoreHeroBox(p);
     p.boarding=null;
   }
   // Leave the robot behind when the scene changes.
   function park(p) {
     const r=robot();
-    if (r?.mounted) {r.mounted=false;restore(p);}
+    if (r?.mounted) {r.mounted=false;restoreHeroBox(p);}
     if (state()) state().robot=null;
   }
 
-  // -- Art --------------------------------------------------------------
+  // -- Drawing -----------------------------------------------------------
   const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
-  function round(x,y,w,h,rad,c) {
-    ctx.fillStyle=c;ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(x,y,w,h,rad); else ctx.rect(x,y,w,h);
-    ctx.fill();
-  }
-  function poly(c,...xy) {
-    ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(xy[0],xy[1]);
-    for (let i=2;i<xy.length;i+=2) ctx.lineTo(xy[i],xy[i+1]);
-    ctx.closePath();ctx.fill();
-  }
-  function sign(x,y,size) {
-    rect(x,y,size,size*1.05,'#f8f9fb');
-    ctx.fillStyle='#14151c';
-    ctx.font='bold '+(size*.36)+'px Arial, sans-serif';
-    ctx.textAlign='center';ctx.textBaseline='alphabetic';
-    ctx.fillText('TOI',x+size/2,y+size*.5);
-    ctx.fillText('TOI',x+size/2,y+size*.9);
-    ctx.fillStyle='#e8262f';
-    const hx=x+size*.82, hy=y+size*.14, r=size*.07;
-    ctx.beginPath();ctx.arc(hx-r,hy,r,0,Math.PI*2);ctx.arc(hx+r,hy,r,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.moveTo(hx-r*2,hy+r*.2);ctx.lineTo(hx+r*2,hy+r*.2);ctx.lineTo(hx,hy+r*2.4);ctx.fill();
-  }
-  // The booth itself, drawn with its foot at (0,0), facing +x. As the
-  // robot's chest it gets a cockpit slot and armour trim.
-  function cabin(h,shake=0,door=0,armour=false) {
-    const w=booth.w, top=-h;
+  // The street booth from the mecha atlas, foot at (0,0). The door swings
+  // open (door 0..1) as the hero steps in. A plain box until the art loads.
+  function drawCabin(shake=0,door=0) {
     ctx.save();
     if (shake) ctx.translate(Math.sin(State.runTime*70)*shake*1.6,0);
-    // Pixel-art booth / chest from the mecha atlas.
-    if (Mecha.part(armour?'chest':'booth',0,0)) {
-      if (door>0) {
-        rect(-8.4,top+7,16.8*door,h-8,'#08142c');
-        rect(-8.4+16.8*door,top+7,1.2,h-8,light);
-      }
-      ctx.restore();
-      return;
-    }
-    rect(-w/2-1,top+3,w+2,h-3,ink);
-    round(-w/2,top+2,w,h-2,2,blue);
-    round(-w/2-1,top,w+2,5,3,deep);
-    rect(-w/2+1,top+1,w-2,1.3,light);
-    rect(-w/2+1,top+4,1.4,h-6,light);
-    rect(w/2-2.6,top+4,1.6,h-6,deep);
-    rect(-w/2+3,top+7,w-6,h-9,'#1a78cf');
-    rect(-w/2+4,top+h*.58,w-8,h*.34,'#196fbf');
-    rect(-w/2+4,top+h*.58,w-8,.8,light);
-    sign(-5.5,top+(armour?11:9),11);
-    rect(-w/2+3.2,top+h*.5,2.4,4.2,'#11141c');rect(-w/2+3.6,top+h*.5+.6,1.5,3,'#3a4050');
-    rect(w/2-3.2,top+h*.45,1.2,1.2,'#9db7d6');
-    rect(-w/2,top-1+h,w,1.5,'#152844');
-    if (door>0) {
-      rect(-w/2+3,top+7,(w-6)*door,h-9,'#08142c');
-      rect(-w/2+3+(w-6)*door,top+7,1.5,h-9,light);
+    if (!Mecha.part('booth',0,0)) rect(-BOOTH.w/2,-BOOTH.h,BOOTH.w,BOOTH.h,BOOTH_BLUE);
+    else if (door>0) {
+      rect(-8.4,-BOOTH.h+7,16.8*door,BOOTH.h-8,'#08142c');
+      rect(-8.4+16.8*door,-BOOTH.h+7,1.2,BOOTH.h-8,ACCENT);
     }
     ctx.restore();
   }
-  // Long digitigrade leg: armoured thigh forward, shin back, clawed foot.
-  function leg(hipX,hipY,phase,lift,near) {
-    const stride=Math.sin(phase)*6, raise=Math.max(0,-Math.cos(phase))*lift;
-    const footX=hipX+stride, footY=-raise;
-    const len=-hipY;
-    const kneeX=hipX+len*.32+stride*.4, kneeY=hipY+len*.42;
-    const ankX=footX-len*.14, ankY=footY-len*.2;
-    if (Mecha.ready()) {
-      const f=near?'':'_far';
-      if (len>2) {
-        Mecha.part('foot'+f,footX,footY);
-        Mecha.limb('thigh'+f,hipX,hipY,kneeX,kneeY,14);
-        Mecha.limb('shin'+f,kneeX,kneeY,ankX,ankY,13);
-      }
-      return;
-    }
-    ctx.lineCap='round';ctx.lineJoin='round';
-    ctx.strokeStyle=ink;ctx.lineWidth=5;
-    ctx.beginPath();ctx.moveTo(hipX,hipY);ctx.lineTo(kneeX,kneeY);ctx.lineTo(ankX,ankY);ctx.lineTo(footX,footY-1.5);ctx.stroke();
-    ctx.strokeStyle=steel;ctx.lineWidth=3.2;
-    ctx.beginPath();ctx.moveTo(hipX,hipY);ctx.lineTo(kneeX,kneeY);ctx.lineTo(ankX,ankY);ctx.lineTo(footX,footY-1.5);ctx.stroke();
-    // Thigh armour: a blue plate with a white edge.
-    ctx.save();ctx.translate(hipX,hipY);ctx.rotate(Math.atan2(kneeY-hipY,kneeX-hipX)-Math.PI/2);
-    const tl=Math.hypot(kneeX-hipX,kneeY-hipY);
-    round(-3.6,-1,7.2,tl*.86,2.5,ink);round(-3,-.4,6,tl*.8,2.2,near?blue:deep);
-    rect(-3,-.4,1.2,tl*.8,near?light:blue);
-    ctx.restore();
-    // Shin guard: white armour with a blue stripe, then the knee cap.
-    ctx.save();ctx.translate(kneeX,kneeY);ctx.rotate(Math.atan2(ankY-kneeY,ankX-kneeX)-Math.PI/2);
-    const sl=Math.hypot(ankX-kneeX,ankY-kneeY);
-    round(-3.4,0,6.8,sl+1,2,ink);round(-2.8,.4,5.6,sl,2,near?white:shade);
-    rect(-.6,1,1.2,sl-2,near?blue:deep);
-    ctx.restore();
-    ctx.fillStyle=ink;ctx.beginPath();ctx.arc(kneeX,kneeY,2.8,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=orange;ctx.beginPath();ctx.arc(kneeX,kneeY,1.9,0,Math.PI*2);ctx.fill();
-    // Clawed foot.
-    poly(ink,footX-6,footY,footX+8,footY,footX+6,footY-4,footX-4,footY-4.6);
-    poly(near?'#5a6a8e':'#3e4a66',footX-5,footY-.6,footX+6.4,footY-.6,footX+5,footY-3.4,footX-3.6,footY-3.8);
-    rect(footX+5,footY-1.6,3,1.6,ink);
+  // Which drawn frame the robot shows.
+  function botPose(r) {
+    if (!r.alive || !r.mounted) return ['idle',0];
+    if (r.cannonT!=null) return ['cannon',cannonFrame(r.cannonT)];
+    if (!r.onGround) return ['run',r.vy<-1.2?4:r.vy<1.2?3:0];
+    if (Math.abs(r.vx)>.1) return ['walk',Math.floor(r.walk/(Math.PI*2)*8)%8];
+    if (r.shootT>0) return ['shoot',r.flash>0?1+r.shots%4:0];
+    return ['idle',Math.floor(r.t*7)%7];
   }
-  // Tall angular pylon over each shoulder.
-  function pylon(x,y,near,flush) {
-    if (Mecha.part((flush?'pylon_flush':'pylon')+(near?'':'_far'),x,y)) return;
-    const c=near?blue:deep, edge=near?light:blue;
-    ctx.save();ctx.translate(x,y);ctx.scale(.85,.8);ctx.translate(-x,-y);
-    poly(ink,x-5.6,y+1,x-6.6,y-15,x+1,y-19,x+6,y-14,x+5.6,y+1);
-    poly(c,x-4.6,y,x-5.4,y-14,x+.8,y-17.6,x+4.8,y-13.4,x+4.6,y);
-    poly(edge,x-5.4,y-14,x+.8,y-17.6,x+1.4,y-16,x-4.4,y-12.8);
-    rect(x-4,y-9,8.4,1.6,orange);
-    for (let k=0;k<3;k++) rect(x-3+k*2.4,y-6,1.2,4,ink);
-    if (flush) {
-      // The flush cannon muzzle on the back pylon.
-      round(x-2,y-24,5,7,1.5,steel);rect(x-1.2,y-24.5,3.4,1.4,ink);
-      ctx.fillStyle='#bfe7ff';ctx.beginPath();ctx.arc(x+.5,y-22,1.2,0,Math.PI*2);ctx.fill();
-    }
+  // One frame, feet on the ground under the robot's box. Squatting folds
+  // the legs and sinks the body onto them; rise<1 grows the legs out from
+  // under the booth (the transformation).
+  function drawBot(r,anim,i,rise=1) {
+    const [sx,sy,w,h,ax,ay]=BOT[anim][i];
+    const scale=BOT_SCALE*(BOT_SIZE[anim]||1);
+    const squatDrop=Math.max(0,ROBOT.h-r.h)/scale;      // in sheet pixels
+    const legTop=Math.round(ay-HIP);
+    let legStretch=1, bodyDrop=0;
+    if (rise<1) {legStretch=Math.max(.06,rise);bodyDrop=HIP*(1-legStretch);}
+    else if (squatDrop>.5) {legStretch=(HIP-squatDrop*.7)/HIP;bodyDrop=squatDrop;}
+    ctx.save();
+    ctx.translate(Math.round(mid(r)*4)/4,Math.round(r.y+r.h));
+    ctx.scale(-r.facing*scale,scale);
+    ctx.imageSmoothingEnabled=true;
+    if (legStretch<1 && legTop>0) {
+      // Squashed legs, then the body lowered onto them.
+      ctx.drawImage(botArt,sx,sy+legTop,w,h-legTop,-ax,-HIP*legStretch,w,(h-legTop)*legStretch);
+      ctx.drawImage(botArt,sx,sy,w,legTop,-ax,-ay+bodyDrop,w,legTop);
+    } else {bodyDrop=0;ctx.drawImage(botArt,sx,sy,w,h,-ax,-ay,w,h);}
+    if (r.facing>0) drawUprightSticker(anim,i,ax,ay,bodyDrop);
     ctx.restore();
   }
-  // Long narrow head with a forward horn and a green visor.
-  function head(x,y,lit,look) {
-    if (Mecha.part(lit?'head_lit':'head_off',x,y,look)) {
-      if (lit) {
-        ctx.save();ctx.globalCompositeOperation='lighter';
-        const g=ctx.createRadialGradient(x+5,y-5.4,0,x+5,y-5.4,8);
-        g.addColorStop(0,'#9dff5a66');g.addColorStop(1,'#9dff5a00');
-        ctx.fillStyle=g;ctx.fillRect(x-4,y-14,18,18);ctx.restore();
-      }
-      return;
-    }
-    ctx.save();ctx.translate(x,y);ctx.rotate(look);ctx.scale(1.2,1.2);
-    poly(ink,-5,2,-5.6,-6,-1,-10,6,-8,7.6,-3,5,2);
-    poly(blue,-4.2,1.4,-4.6,-5.6,-.6,-9,5.4,-7.2,6.8,-3,4.4,1.4);
-    poly(light,-4.6,-5.6,-.6,-9,1,-8.6,-3.4,-5);
-    // Jaw guard in white, the horn in amber.
-    poly(white,1,1.4,6.4,-1.8,6.8,.4,4.4,2.4);
-    poly(ink,0,-8.6,9,-17,10.6,-16.4,3,-7.2);
-    poly(amber,.8,-8.4,9.2,-16,10,-15.6,2.6,-7.6);
-    // Visor: two eyes and a glow.
-    rect(.4,-5.6,6.4,2.2,'#05101e');
-    const c=lit?eye:'#2a4a3a';
-    rect(1.2,-5.2,2,1.4,c);rect(4,-5.2,2.2,1.4,c);
-    if (lit) {
-      ctx.save();ctx.globalCompositeOperation='lighter';
-      const g=ctx.createRadialGradient(4,-4.5,0,4,-4.5,7);
-      g.addColorStop(0,'#9dff5a88');g.addColorStop(1,'#9dff5a00');
-      ctx.fillStyle=g;ctx.fillRect(-3,-11,14,13);ctx.restore();
-    }
-    ctx.restore();
+  // Facing right the frame is mirrored: lay the TOI TOI sticker back on the
+  // right way round so it doesn't read "IOT IOT".
+  function drawUprightSticker(anim,i,ax,ay,bodyDrop) {
+    const sticker=BOT.sign[anim]?.[i];
+    if (!sticker) return;
+    const [px,py,pw,ph,cx,cy]=sticker;
+    ctx.translate(cx-ax,cy-ay+bodyDrop);
+    ctx.scale(-1,1);
+    ctx.drawImage(botArt,px,py,pw,ph,-pw/2,-ph/2,pw,ph);
   }
-  // Front arm holding the twin vulcan: thin upper arm, armoured forearm.
-  function gunArm(sx,sy,recoil,flash,barrel,unfold) {
-    const ex=sx+3, ey=sy+8*unfold, hx=sx+9, hy=sy+9*unfold;
-    if (Mecha.ready()) {
-      Mecha.limb('arm',sx,sy,ex,ey,9);Mecha.limb('arm',ex,ey,hx,hy,9);
-      Mecha.part('gun',hx+recoil,hy);
-      if (flash>0) {
-        ctx.save();ctx.globalCompositeOperation='lighter';
-        const y=hy+(barrel?1.6:-1.6), x=hx+recoil+19;
-        const g=ctx.createRadialGradient(x+3,y,0,x+3,y,9);
-        g.addColorStop(0,'#fff6d0ff');g.addColorStop(.4,'#ffb03a99');g.addColorStop(1,'#ff6a0000');
-        ctx.fillStyle=g;ctx.fillRect(x-6,y-9,18,18);ctx.restore();
-        ctx.fillStyle='#fff6b0';ctx.beginPath();ctx.moveTo(x,y-3);ctx.lineTo(x+8,y);ctx.lineTo(x,y+3);ctx.fill();
-      }
-      return;
-    }
-    ctx.lineCap='round';
-    ctx.strokeStyle=ink;ctx.lineWidth=3.4;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.lineTo(hx,hy);ctx.stroke();
-    ctx.strokeStyle=steel;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.lineTo(hx,hy);ctx.stroke();
-    ctx.save();ctx.translate(hx+recoil,hy);
-    // Gun body, drum and two barrels in a slotted shroud.
-    round(-4,-4,11,8,2,ink);round(-3.4,-3.4,9.8,6.8,1.8,'#4a5672');
-    rect(-3.4,-3.4,9.8,1.2,chrome);
-    round(-5,1,5,5,1.4,ink);round(-4.4,1.6,3.8,3.8,1,orange);
-    rect(6,-2.8,11,2.2,'#232a3c');rect(6,.6,11,2.2,'#232a3c');
-    rect(6,-2.6,11,.7,chrome);rect(6,.8,11,.7,chrome);
-    for (let k=8;k<16;k+=3) rect(k,-3.2,1,6.6,ink);
-    rect(16,-3.4,2.4,7,ink);
-    ctx.restore();
-    if (flash>0) {
-      ctx.fillStyle='#fff6b0';ctx.beginPath();
-      ctx.moveTo(hx+recoil+19,hy-4);ctx.lineTo(hx+recoil+27,hy+(barrel?1.5:-.5));ctx.lineTo(hx+recoil+19,hy+4);ctx.fill();
-    }
-  }
-  function backArm(sx,sy,phase) {
-    const swing=Math.sin(phase)*2;
-    if (Mecha.ready()) {
-      Mecha.limb('arm_far',sx,sy,sx-2+swing,sy+9,9);Mecha.limb('arm_far',sx-2+swing,sy+9,sx+1+swing,sy+16,9);
-      Mecha.part('hand',sx+.6+swing,sy+16.6);
-      return;
-    }
-    ctx.lineCap='round';
-    ctx.strokeStyle=ink;ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx-2+swing,sy+9);ctx.lineTo(sx+1+swing,sy+16);ctx.stroke();
-    ctx.strokeStyle='#2a3450';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx-2+swing,sy+9);ctx.lineTo(sx+1+swing,sy+16);ctx.stroke();
-    round(sx-1.6+swing,sy+14.6,4.4,4,1.2,'#2a3450');
-  }
-  // u: unfold progress 0..1 (staged: legs, pylons, head, arm).
-  function drawRobot(r,u=1) {
-    const x=Math.round(mid(r)*2)/2, foot=Math.round(r.y+r.h);
-    const stage=(a,b)=>clamp((u-a)/(b-a),0,1);
-    const legU=stage(0,.5), pyU=stage(.3,.75), headU=stage(.5,.9), armU=stage(.6,1);
-    const squat=r.squat||0;
-    const L=24*legU*(1-squat*.62);
-    const walking=r.onGround && Math.abs(r.vx)>.1;
-    const powered=r.mounted && r.alive;
-    const breath=powered && !walking ? Math.sin(r.t*3.2)*.5 : 0;
-    const bob=walking?Math.abs(Math.sin(r.walk))*1.6:0;
+  function drawRobot(r) {
+    const x=mid(r), foot=r.y+r.h;
     ctx.save();
     if (!r.alive) ctx.globalAlpha=clamp(r.explodeT/.9,0,1);
     ctx.fillStyle='rgba(0,0,0,.35)';
-    ctx.beginPath();ctx.ellipse(x,foot-1,16,3,0,0,Math.PI*2);ctx.fill();
-    ctx.translate(x,foot);ctx.scale(r.facing,1);
+    ctx.beginPath();ctx.ellipse(x,foot-1,19,3.2,0,0,Math.PI*2);ctx.fill();
     if (r.hurt>0 && Math.floor(r.hurt*40)%2===0) ctx.filter='brightness(1.9)';
-    const hipY=-L;
-    // Far leg first, darker.
-    leg(-3,hipY,r.walk+Math.PI,walking?5:0,false);
-    ctx.save();
-    ctx.translate(0,hipY-bob+breath);
-    // Hunched forward like a predator; more when walking.
-    ctx.rotate(.06+(r.lean||0)+(powered?0:.05));
-    // Hip block with hazard stripes and the exhausts.
-    if (!Mecha.ready()) {
-      round(-10,-4,20,6,2,ink);rect(-9,-3.2,18,3.6,'#3a4566');
-      for (let k=-8;k<8;k+=3) poly(k%2?amber:'#1a1a22',k,-3.2,k+1.5,-3.2,k+.5,.4,k-1,.4);
-      rect(-15,-34,3.4,12,ink);rect(-14.4,-33,2.2,10,'#6e7da0');
-    }
-    if (powered && Math.floor(r.t*6)%4===0) rect(-15,-37-((r.t*20)%4),3,2,'#d8e2f2aa');
-    // Back pylon and back arm behind the chest.
-    if (pyU>0) {ctx.save();ctx.translate(-11,-29);ctx.rotate(-.18-.5*(1-pyU));ctx.translate(11,29);pylon(-11,-29+6*(1-pyU),false,true);ctx.restore();}
-    if (armU>0) backArm(-6,-26,r.walk);
-    // The booth is the chest. Cockpit slot shows the pilot.
-    cabin(30,0,0,true);
-    if (Mecha.ready()) {
-      // The pilot in the cockpit window.
-      if (r.mounted) {
-        const hero=Crew.current();
-        rect(-.6,-24.4,5,3.2,hero.color);rect(1.2,-25,2.8,2.2,'#ffe1c2');
-      }
+    else if (!r.mounted && r.alive) ctx.filter='brightness(.72) saturate(.85)';
+    if (botReady()) {
+      const [anim,i]=botPose(r);
+      drawBot(r,anim,i);
     } else {
-      round(-7.4,-27,14.8,4.8,1.8,'#06142c');
-      if (r.mounted) {
-        const hero=Crew.current();
-        rect(-1,-26.2,5,3,hero.color);rect(1,-25.6,3,2,'#ffe1c2');
-      }
-      rect(-6.8,-26.6,2.4,1,'#9fe3ff');
-      // Collar plates in white.
-      poly(white,-11,-30,11,-30,8,-34,-8,-34);
-      rect(-8,-34,16,1,shade);
+      // Until the robot art loads, it looks like its booth.
+      ctx.save();ctx.translate(x,foot);drawCabin();ctx.restore();
     }
-    // Front pylon, then the head on its neck, out of the roof.
-    if (pyU>0) {ctx.save();ctx.translate(11,-29);ctx.rotate(.18+.5*(1-pyU));ctx.translate(-11,29);pylon(11,-29+6*(1-pyU),true,false);ctx.restore();}
-    if (headU>0) {
-      const hy=-34-7*headU;
-      if (!Mecha.limb('arm',0,-33,.6,hy+1,9)) {rect(-1.6,hy+1,3.2,-hy-34+1,ink);rect(-1,hy+1,2,-hy-34,steel);}
-      head(1,hy,powered && r.boot<=0 ? true : powered && Math.floor(r.boot*20)%2===0,powered?0:.25);
-    }
-    if (armU>0) gunArm(9,-25,r.flash>0?-1.5:0,r.flash,r.barrel,armU);
-    // Low health: sparks from the seams.
-    if (r.alive && r.hp<=r.maxHp*.35 && Math.floor(r.t*9)%3===0) {
-      rect(-10+((r.t*31)%18),-30+((r.t*53)%24),1.5,1.5,'#ffd65c');
-    }
+    ctx.filter='none';
+    if (r.alive && r.hp<=r.maxHp*LOW_ARMOUR) drawDamageSmoke(r,x);
     ctx.restore();
-    leg(4,hipY,r.walk,walking?5:0,true);
-    ctx.restore();
-    // Health bar above the robot.
-    if (r.alive && u>=1) {
-      const w=30,bx=Math.round(x-w/2),by=Math.round(r.y-18);
-      rect(bx-1,by-1,w+2,4,ink);
-      rect(bx,by,w*clamp(r.hp/r.maxHp,0,1),2,r.hp<=r.maxHp*.35?'#ff6a7a':light);
-    }
+    if (r.alive && r.mounted) drawRobotHealth(r,x);
+  }
+  // Low armour: sparks and smoke from the seams of the booth.
+  function drawDamageSmoke(r,x) {
+    const top=r.y+(r.h<ROBOT.h?4:0);
+    if (Math.floor(r.t*9)%3===0) rect(x-9+((r.t*31)%18),top+6+((r.t*53)%22),1.5,1.5,'#ffd65c');
+    if (Math.floor(r.t*5)%4===0) State.particles.push({x:x+((r.t*37)%12)-6,y:top+8,vx:0,vy:-.4,t:.6,col:'#5a5a62',s:3});
+  }
+  function drawRobotHealth(r,x) {
+    const w=30,bx=Math.round(x-w/2),by=Math.round(r.y-12);
+    rect(bx-1,by-1,w+2,4,INK);
+    rect(bx,by,w*clamp(r.hp/r.maxHp,0,1),2,r.hp<=r.maxHp*LOW_ARMOUR?'#ff6a7a':ACCENT);
   }
   function drawBooth(b) {
     if (b.state==='gone') return;
-    if (b.state==='unfold') {
-      // Legs push the booth up, the pylons and head come out, the arm drops.
-      drawRobot({x:b.x-wide/2,y:GROUND_BASE-tall,w:wide,h:tall,squat:0,facing:State.player?.facing||1,
-        onGround:true,vx:0,walk:0,t:b.t,flash:0,hurt:0,alive:true,mounted:true,hp:1,maxHp:1,boot:.3,lean:0},
-        clamp(b.t/.7,0,1));
-      if (Math.floor(b.t*20)%3===0) rect(b.x-12+((b.t*97)%24),GROUND_BASE-8-((b.t*61)%30),1.5,1.5,'#cfe8ff');
-      return;
-    }
+    if (b.state==='unfold' && botReady()) {drawRobotRising(b);return;}
     ctx.save();
     ctx.fillStyle='rgba(0,0,0,.3)';
     ctx.beginPath();ctx.ellipse(b.x,GROUND_BASE-1,13,2.5,0,0,Math.PI*2);ctx.fill();
     ctx.translate(b.x,GROUND_BASE);
-    const door=b.state==='enter'?Math.sin(clamp(b.t/.42,0,1)*Math.PI):0;
-    cabin(booth.h,b.state==='shake'?1:b.shake>0?.35:0,door);
+    const door=b.state==='enter'?Math.sin(clamp(b.t/BOARDING.enter,0,1)*Math.PI):0;
+    drawCabin(b.state==='shake'?1:b.shake>0?.35:0,door);
     if (b.state==='shake') {
-      for (let i=0;i<3;i++) rect(-14+i*12,-booth.h-4-((b.t*40+i*7)%9),2,2,'#cfe8ff');
+      for (let i=0;i<3;i++) rect(-14+i*12,-BOOTH.h-4-((b.t*40+i*7)%9),2,2,'#cfe8ff');
     }
     ctx.restore();
+    drawBoothPrompt(b);
+  }
+  // A flash, then the legs push the robot up out of the booth.
+  function drawRobotRising(b) {
+    const u=clamp(b.t/BOARDING.unfold,0,1), rise=1-(1-u)*(1-u);
+    const pose={x:b.x-ROBOT.w/2,y:GROUND_BASE-ROBOT.h,w:ROBOT.w,h:ROBOT.h,facing:State.player?.facing||1};
+    ctx.save();
+    ctx.fillStyle='rgba(0,0,0,.35)';
+    ctx.beginPath();ctx.ellipse(b.x,GROUND_BASE-1,19,3.2,0,0,Math.PI*2);ctx.fill();
+    ctx.filter='brightness('+(1+2.2*(1-u)*(1-u)).toFixed(2)+')';
+    drawBot(pose,'idle',0,rise);
+    ctx.restore();
+    if (Math.floor(b.t*20)%3===0) rect(b.x-12+((b.t*97)%24),GROUND_BASE-8-((b.t*61)%30),1.5,1.5,'#fff2c8');
+  }
+  function drawBoothPrompt(b) {
     const p=State.player;
-    if (b.state==='idle' && p && Math.abs(mid(p)-b.x)<60 && !p.riding) {
-      const y=GROUND_BASE-booth.h-15+Math.sin(State.runTime*6)*1.5;
-      rect(b.x-22,y,44,11,'#0a1530e8');rect(b.x-22,y,44,1,light);
-      ctx.fillStyle=light;ctx.font='bold 7px monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-      ctx.fillText('↑ TOI-BOT',b.x,y+8.5);
-      ctx.textAlign='left';
-    }
+    if (!(b.state==='idle' && p && Math.abs(mid(p)-b.x)<60 && !p.riding)) return;
+    const y=GROUND_BASE-BOOTH.h-15+Math.sin(State.runTime*6)*1.5;
+    rect(b.x-22,y,44,11,'#0a1530e8');rect(b.x-22,y,44,1,ACCENT);
+    ctx.fillStyle=ACCENT;ctx.font='bold 7px monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+    ctx.fillText('↑ TOI-BOT',b.x,y+8.5);
+    ctx.textAlign='left';
   }
   function draw() {
     const s=state();
@@ -592,12 +507,13 @@ const ToiToi=(()=>{
     for (const b of s.booths) drawBooth(b);
     const r=s.robot, p=State.player;
     if (r && (r.alive || r.explodeT>0) && !(r.mounted && p && !p.alive) && !State.level.train?.fall) drawRobot(r);
-    if (r && r.alive && !r.mounted && p && !p.riding && Math.abs(mid(p)-mid(r))<50) {
-      const y=r.y-26;
-      rect(mid(r)-15,y,30,10,'#0a1530e8');
-      ctx.fillStyle=light;ctx.font='bold 7px monospace';ctx.textAlign='center';
-      ctx.fillText('↑ RIDE',mid(r),y+8);ctx.textAlign='left';
-    }
+    if (r && r.alive && !r.mounted && p && !p.riding && Math.abs(mid(p)-mid(r))<50) drawRidePrompt(r);
+  }
+  function drawRidePrompt(r) {
+    const y=r.y-26;
+    rect(mid(r)-15,y,30,10,'#0a1530e8');
+    ctx.fillStyle=ACCENT;ctx.font='bold 7px monospace';ctx.textAlign='center';
+    ctx.fillText('↑ RIDE',mid(r),y+8);ctx.textAlign='left';
   }
   // The can in flight: plain, streaking, then on fire with sparks.
   function drawBullet(b) {
@@ -606,7 +522,7 @@ const ToiToi=(()=>{
     const i=age<.06?0:age<.13?1:age<.2?2:3+Math.floor(age*16)%2;
     const x=b.x+b.w/2, y=b.y+b.h/2;
     if (!canSprite(CAN[i],x,y,dir,.22+Math.sin(age*30)*.04)) {
-      rect(b.x,b.y,b.w,b.h,ink);rect(b.x+1,b.y+1,b.w-2,b.h-2,'#3a5aa8');rect(b.x+3,b.y+2,b.w-6,b.h-4,'#f0e2c0');
+      rect(b.x,b.y,b.w,b.h,INK);rect(b.x+1,b.y+1,b.w-2,b.h-2,'#3a5aa8');rect(b.x+3,b.y+2,b.w-6,b.h-4,'#f0e2c0');
     }
     return true;
   }
@@ -617,12 +533,12 @@ const ToiToi=(()=>{
   }
   // The drawn explosion on its own, at any size (the Coop going up uses it too).
   function boom(x,y,size=1) {
-    State.particles.push({x,y,vx:0,vy:0,t:.72,life:.72,s:size,gravity:0,sprite:'beerboom',col:orange});
+    State.particles.push({x,y,vx:0,vy:0,t:.72,life:.72,s:size,gravity:0,sprite:'beerboom',col:FLAME});
   }
   function drawBoom(pt,ratio) {
     const f=Math.min(6,Math.floor((1-ratio)*7));
     ctx.globalAlpha=Math.min(1,ratio*3.5);
-    if (!canSprite(BOOM[f],pt.x,pt.y,1,0,pt.s||1)) {ctx.fillStyle=orange;ctx.fillRect(pt.x-4,pt.y-4,8,8);}
+    if (!canSprite(BOOM[f],pt.x,pt.y,1,0,pt.s||1)) {ctx.fillStyle=FLAME;ctx.fillRect(pt.x-4,pt.y-4,8,8);}
     ctx.globalAlpha=1;
     return true;
   }
@@ -631,10 +547,10 @@ const ToiToi=(()=>{
     const r=robot();
     if (!r || !r.alive || !r.mounted) return;
     ctx.save();
-    rect(0,55,76,13,'#0a1530f0');rect(0,55,2,13,light);
-    ctx.fillStyle=light;ctx.font='bold 8px monospace';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    rect(0,55,76,13,'#0a1530f0');rect(0,55,2,13,ACCENT);
+    ctx.fillStyle=ACCENT;ctx.font='bold 8px monospace';ctx.textAlign='left';ctx.textBaseline='alphabetic';
     ctx.fillText('TOI-BOT',5,64);
-    for (let i=0;i<r.maxHp;i++) rect(44+i*2.2,59,1.6,5,i<r.hp?light:'#2a3550');
+    for (let i=0;i<r.maxHp;i++) rect(44+i*2.2,59,1.6,5,i<r.hp?ACCENT:'#2a3550');
     ctx.restore();
   }
   function status() {
@@ -642,6 +558,6 @@ const ToiToi=(()=>{
     return s ? {booths:s.booths.map(b=>b.state),used:s.used,riding:riding(),
       robot:r?{hp:r.hp,maxHp:r.maxHp,alive:r.alive,mounted:r.mounted,x:r.x,h:r.h}:null} : null;
   }
-  return {setup,clear,drive,absorb,respawn,park,draw,drawBullet,canBlast,drawBoom,boom,hud,riding,robot,status,near,spots,
-    hidden:()=>!!State.player?.hidden};
+  return {setup,clear,drive,absorb,respawn,park,draw,drawBullet,canBlast,drawBoom,boom,hud,riding,robot,status,
+    near:reachableRide,spots,botPose,hidden:()=>!!State.player?.hidden};
 })();

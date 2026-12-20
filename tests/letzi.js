@@ -41,8 +41,11 @@
   const foe=Letzi.spawn(q.x+110,-1,0);
   foe.action='walk';foe.cool=99;
   tap('c');
-  const can=State.bullets.find(b=>b.kind==='beer');
+  assert(ToiToi.robot().cannonT!=null,'C opens the belly hatch');
+  let can=null;
+  for(let i=0;i<30 && !can;i++) {step();can=State.bullets.find(b=>b.kind==='beer');}
   assert(can,'Beer can');
+  assert(Math.sign(can.vx)===q.facing,'The can flies the way the robot faces');
   const v0=Math.abs(can.vx);
   let boom=false;
   for(let i=0;i<60 && !boom;i++) {step();boom=State.particles.some(pt=>pt.sprite==='beerboom');}
@@ -151,15 +154,19 @@
     hardResetCampaign();
     State.startLevel=2;
     startMission(0);
-    assert(Train.active(),'Start at level 3');
+    assert(Limmat.active(),'Start at level 3');
+    hardResetCampaign();
+    State.startLevel=3;
+    startMission(0);
+    assert(Train.active(),'Start at level 4');
     Object.assign(State,{startLevel:0,levelArmed:false});
     hardResetCampaign();startMission(0);
-    assert(!Letzi.active() && !Train.active(),'Level 1 by default');
+    assert(!Letzi.active() && !Limmat.active() && !Train.active(),'Level 1 by default');
   }
 
   // Full run without the robot, then the formation and every boss pattern.
   fresh(3,1);
   const n=mock.playLetzi(false,{robot:false});
-  assert(Train.active() && Train.status().phase==='platform','Last train after Letzigrund');
+  assert(Limmat.active() && Limmat.status().phase==='river','The Limmat after Letzigrund');
   console.log('PASS Breathing, TOI-BOT ride/eject/wreck in all levels, level select, staff and biker tells, three street fights, three wagons and Die Kurve in',n,'frames');
 })();

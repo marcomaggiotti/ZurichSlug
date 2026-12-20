@@ -1,18 +1,18 @@
 // Level 2 · Badenerstrasse. After House of Klaus the friends walk west from
 // the Zypressenstrasse corner to the Letzigrund. Coop and Migros staff have
-// declared a price war on them, and the Neo-Züri bike gang owns the block
-// around the ramen bar. Three street fights (a Toi-Toi robot waits at the
-// building site), then tram 2 wagon by wagon from Albisriederplatz, then the
+// declared a price war on them, and the Neo-Züri bike gang owns the corner
+// at Machida Shoten, the ramen bar. Three street fights (a Toi-Toi robot
+// waits at the start), then tram 2 wagon by wagon from Albisriederplatz, then the
 // Südkurve itself: the fans form a giant centipede in the Letzigrund.
 const Letzi=(()=>{
   const street=LetziScape.length;
   // Tram 2 waits right of the shelter at the end of the street.
   const tramX=street-215;
-  // One Migros (Lochergut), the bike gang at the ramen bar, one Coop.
+  // One Migros, the bike gang at Machida Shoten, one Coop.
   const arenas=[
-    {cam:250, waves:[0,2,0,0,2], cap:2, label:'MIGROS', line:'Migros Lochergut: Rabatt uf d Fresse!'},
+    {cam:262, waves:[0,2,0,0,2], cap:2, label:'MIGROS', line:'Migros Badenerstrass: Rabatt uf d Fresse!'},
     {cam:820, waves:[3,3,3,3,3], cap:2, label:'NEO-ZÜRI', line:'Neo-Züri Bike Gang! Achtung, Töff!', kebab:true},
-    {cam:1414, waves:[1,2,1,0,1,2], cap:3, label:'COOP', line:'Coop: Mir händ no Platz im Kühlregal.'}
+    {cam:1639, waves:[1,2,1,0,1,2], cap:3, label:'COOP', line:'Coop: Mir händ no Platz im Kühlregal.'}
   ];
   // The tram fills up with ZFC fans the closer it gets to the stadium.
   const wagons=[[0,1,4],[2,4,1,3],[4,1,0,4,2]];
@@ -438,7 +438,7 @@ const Letzi=(()=>{
     ToiToi.park(p);
     ToiToi.clear();
     State.level.letzi=null;
-    Train.start();
+    Limmat.start();
   }
   // Whole update for one frame while the level is running.
   function step(dt) {

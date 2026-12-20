@@ -207,7 +207,7 @@ try {
     // Flush the decoding promises before testing the mixer.
     setImmediate(()=>run(fs.readFileSync(stage,'utf8'),stage));
   } else for (const name of process.env.TESTS ? process.env.TESTS.split(',') :
-      ['route.js','campaign.js','street.js','crew.js','music.js','smash.js','melee.js','hero-extras.js','receipt.js','wardrobe.js','events.js','night.js','drops.js','inspectors.js','train.js','letzi.js']) {
+      ['route.js','campaign.js','street.js','crew.js','music.js','smash.js','melee.js','hero-extras.js','receipt.js','wardrobe.js','events.js','night.js','drops.js','inspectors.js','train.js','letzi.js','limmat.js']) {
     const testFile=path.join(__dirname,name);
     run(fs.readFileSync(testFile,'utf8'),testFile);
   }

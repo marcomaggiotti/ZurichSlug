@@ -77,36 +77,50 @@ For a specific character, append `&hero=1` (Lucky), `&hero=2` (Uli), `&hero=3` (
 
 ## Level 2 · Badenerstrasse to Letzigrund
 
-After Klaus, the friends walk west along the Badenerstrasse, from the Zypressenstrasse corner to the Letzigrund, with the same score, fighter, lives and upgrades. They recover two HP up to their maximum. Coop and Migros have declared a price war on them, and a bike gang owns the block around the ramen bar. [Jump straight to the Badenerstrasse with Grande Drago](http://localhost:9093/?stop=letzi&hero=3) for unranked practice with all five upgrades. Add `&part=tram` or `&part=stadium` to start in the tram or at Die Kurve.
+After Klaus, the friends walk west along the Badenerstrasse, from the Zypressenstrasse corner to the Letzigrund, with the same score, fighter, lives and upgrades. They recover two HP up to their maximum. Coop and Migros have declared a price war on them, and a bike gang owns the corner at Machida Shoten, the ramen bar. The whole street is hand-drawn: the Migros block, Machida Shoten, houses, the Coop, the underpass and the tram 2 shelter, under one night sky and over the wet road. [Jump straight to the Badenerstrasse with Grande Drago](http://localhost:9093/?stop=letzi&hero=3) for unranked practice with all five upgrades. Add `&part=tram` or `&part=stadium` to start in the tram or at Die Kurve.
 
 | Part | What happens |
 | --- | --- |
-| Migros Lochergut | The first fight locks the screen in front of the Migros under the Lochergut slab. **GO →** appears when the street is clear, and the camera never scrolls back. Migros staff, men and women in the orange work jacket or the grey Migros jacket, throw eggs high (**DUCK!**) or roll melons low (**JUMP!**), or lob a crate at a marked spot on **MOVE!** Anyone you crowd gives you a slap on **!** |
-| Neo-Züri bike gang | In front of the ramen and manga shops, bikers in red leather come in on long red bikes. A headlight flares at the edge of the screen with **JUMP!**, then the bike tears across the street low. Jump it. The rider power-slides to a stop, parks and fights on foot with a pipe swung at head height: duck on **DUCK!** |
+| Migros | The first fight locks the screen in front of the Migros at number 80a. **GO →** appears when the street is clear, and the camera never scrolls back. Migros staff, men and women in the orange work jacket or the grey Migros jacket, throw eggs high (**DUCK!**) or roll melons low (**JUMP!**), or lob a crate at a marked spot on **MOVE!** Anyone you crowd gives you a slap on **!** |
+| Neo-Züri bike gang | In front of Machida Shoten, bikers in red leather come in on long red bikes. A headlight flares at the edge of the screen with **JUMP!**, then the bike tears across the street low. Jump it. The rider power-slides to a stop, parks and fights on foot with a pipe swung at head height: duck on **DUCK!** |
 | Coop | The last fight is outside the Coop. Coop staff, in the black Coop vest or hoodie, charge with a shopping trolley on **JUMP!**, throw, or lob crates. Win it and the store goes up in a chain of explosions and keeps burning. Then walk on past the underpass to the tram 2 shelter at Albisriederplatz. |
 | Tram 2 | Walk in and fight through three wagons while the Badenerstrasse rushes past the windows and street lamps sweep through the cabin. Coop and Migros staff, a biker and ZFC fans on their way to the match arrive from the far gangway and the middle doors. Fans swing a haymaker at head height: duck on **DUCK!** Each cleared wagon restores one HP and readies the special. Then walk through the open gangway on the right. |
 | Letzigrund | A night match under the floodlights: the stands jump in waves, the Südkurve waves its flags and burns blue flares, and photographers crouch along the track. The capo stands in front of his ZFC fans. He gives the signal and lands where the head will be, and a steel lion head forms around him. One by one, the fans leap after him, curl into glossy blue and white shells on gold jointed legs and lock on behind him. Together they form **Die Kurve**, a giant centipede with a sledgehammer arm and a sickle arm, with the capo riding its head. |
 
-Die Kurve takes full damage on the head and 40% on the body. Jump to hit the sagging belly. On **MOVE!** the hammer locks onto your position, so step out of the marks. In the second half the slam also sends low shockwaves along the track, so jump them. On **DUCK!** the head sweeps along the track at shoulder height with the sickle out. Duck under it. On **PYRO!** fans throw flares at the marked spots. After the sweep the capo crashes onto the track. **ATTACK!** means he is dazed and takes 60% extra damage on the head. Each sixth of his health knocks a fan off the tail. Beat him for 5,000 points and the last train home.
+Die Kurve takes full damage on the head and 40% on the body. Jump to hit the sagging belly. On **MOVE!** the hammer locks onto your position, so step out of the marks. In the second half the slam also sends low shockwaves along the track, so jump them. On **DUCK!** the head sweeps along the track at shoulder height with the sickle out. Duck under it. On **PYRO!** fans throw flares at the marked spots. After the sweep the capo crashes onto the track. **ATTACK!** means he is dazed and takes 60% extra damage on the head. Each sixth of his health knocks a fan off the tail. Beat him for 5,000 points and the river.
 
 ### TOI-BOT
 
-A blue Toi-Toi waits in every level: two on the Langstrasse, one at the building site on the Zypressenstrasse corner, one beside the Letzigrund track and one on the HB platform. Walk up to it and press **↑** (or the on-screen ▲). The booth shakes, then rises on two long armoured legs: shoulder pylons swing up, a horned head with green eyes pops out of the roof, and a twin vulcan arm folds down. The booth itself is the robot’s chest and cockpit.
+A Toi-Toi with a red siren waits in every level: two on the Langstrasse, one at the Zypressenstrasse corner, one beside the Letzigrund track, two floating on pontoons on the Limmat and one on the HB platform. Walk up to it and press **↑** (or the on-screen ▲). The booth shakes, flashes and rises on two legs as the TOI-BOT, drawn frame by frame: the booth as its chest, a purple horned head and a machine gun. It breathes when standing, strides when walking, leaps on a jump and braces when firing, with muzzle flashes and spent shells.
 
 | Key | TOI-BOT |
 | --- | --- |
 | ← → | Walk |
 | X | Jump. A heavy landing rattles nearby enemies, and landing on someone stomps them. |
-| Z | Twin vulcan |
-| C | Feldschlösschen can: it leaves the gun slowly, picks up speed, catches fire and explodes on the first thing it hits |
+| Z | Machine gun |
+| C | Belly cannon: the robot plants its feet, raises its arm and drops the belly hatch, and a Feldschlösschen can flies out. It picks up speed, catches fire and explodes on the first thing it hits. In the air the can leaves at once. |
 | ↓ | Squat under high attacks |
 | ↓ + X | Eject. Walk back and press ↑ to climb in again. |
 
-The robot has its own health bar and absorbs every hit, about eight on Normal. Its vulcan never runs dry but hits a little softer than the pistol, and the beer can takes almost three seconds to refill. When it is wrecked, you pop out unhurt with a moment of invulnerability. On the train it can jump from roof to roof like the friends. A fall costs robot health instead of yours. The robot does not fit in the tram, so it stays parked at the stop, and it stays behind whenever you move on to the next level.
+The robot has its own health bar and absorbs every hit, about eight on Normal. Its machine gun never runs dry but hits a little softer than the pistol, and the beer can takes almost three seconds to refill. When it is wrecked, you pop out unhurt with a moment of invulnerability. On the train it can jump from roof to roof like the friends. A fall costs robot health instead of yours. The robot does not fit in the tram, so it stays parked at the stop, and it stays behind whenever you move on to the next level. On the Limmat it rides a pontoon raft that drifts with the river.
+
+## Level 3 · The Limmat, Bellevue to Platzspitz
+
+After the Letzigrund, the friends grab jet-skis at Bellevue and ride the Limmat downstream at night, past the Grossmünster, the Fraumünster, St. Peter's big clock, the UBS branch, the Rathaus and the old Credit Suisse, under the Quaibrücke, the Rathausbrücke and the Rudolf-Brun-Brücke, to the Platzspitz beside the Landesmuseum and Zürich HB. They keep their score, fighter, lives and upgrades and recover two HP. [Jump straight to the Limmat with Lucky](http://localhost:9093/?stop=limmat&hero=1) for unranked practice with all five upgrades. Add `&part=boss` to start at the mainframe.
+
+The river carries you along: the screen scrolls by itself, and you steer with **← →** and jump with **X** (double jump in the air). Your jet-ski goes up with you and splashes down.
+
+| Part | What happens |
+| --- | --- |
+| Rösti | Golden rösti float over the water instead of coins: some you ride through, some hang in arcs for a jump, and a high row needs the double jump. Each one is worth 100 points, and every 20 give you one HP back. Knocked-out bankers sometimes leave a rösti pan (one HP) or a gold bar (500 points) floating on the water. |
+| UBS bankers | Three times the river stops (in front of the Grossmünster, the UBS and the Credit Suisse) until the UBS bankers on their red jet-skis are beaten. Bankers in pinstripes throw gold bars high (**DUCK!**) or skimming the water (**JUMP!**). Bankers in navy lob a briefcase at a marked spot (**MOVE!**). Both rev up and ram across the river (**JUMP!**), and riders that come from behind charge straight in. Get too close and they shove you on **!** Bankers can only be hit once they are on screen. Knocked out, they fall into the river and their jet-skis drift off and sink. |
+| TOO BIG TO FAIL | At the Platzspitz an old Credit Suisse mainframe comes down the river hanging from THE CLOUD by three cables. Its green terminal face turns red when it attacks. |
+
+The mainframe's armour soaks up 40% of every hit. On **MOVE!** its hatch opens and it fires office chairs in a fan around you: step out of the marks. It then climbs over you, holds still above a mark and drops a desk (**MOVE!**). The splash sends a wave each way along the water: jump it on **JUMP!** On **DUCK!** its thrusters flare, it drops low and flies across the river at head height. After each round it crashes into a blue screen and sinks into the water to reboot. **ATTACK!** means it takes 50% extra damage until it comes back up. At half health it gets angry and attacks twice as often. Beat it and the cables snap, THE CLOUD drifts off and the mainframe falls into the Limmat for 5,000 points. Then the last train.
 
 ## Final level · Zürich HB to Schlieren
 
-After Letzigrund, you arrive at Zürich HB with the same score, fighter, lives and upgrades. Recover two HP up to your maximum and get your special back. [Jump straight to the train with Bibini](http://localhost:9093/?stop=train&hero=4) for unranked practice with all five upgrades.
+After the Limmat, you arrive at Zürich HB with the same score, fighter, lives and upgrades. Recover two HP up to your maximum and get your special back. [Jump straight to the train with Bibini](http://localhost:9093/?stop=train&hero=4) for unranked practice with all five upgrades.
 
 Hold **→** and press **X** to board. Fight eight ticket inspectors on three carriage roofs. Jump over a rush on **JUMP!**, step away from a marked landing on **MOVE!**, and hold **↓** for high scans and low hanging signals on **DUCK!** If pushed towards a gap, tap **X** and steer back to the roof. A missed jump costs one HP. A shove and the fall it causes count as a single hit.
 
@@ -154,7 +168,7 @@ From the repository root, start a local server and open [the game](http://localh
 python3 -m http.server 9093 --bind 127.0.0.1
 ```
 
-No build step or network downloads are needed. In the game folder run `node tests/run.js` for campaign regression tests and `node tests/run.js --audio` to verify the timing, stem changes, priority and voice settings with real WAV metadata. Set `CREW_SEED` to reproduce a randomized run. The tests simulate canvas and audio, play through all three levels with each friend on all three difficulties, and check health, pickups, theft, respawn, boss waves, scoring, all 13 street scenes, the Toi-Toi robot, the tram wagons, Die Kurve, ticket inspections, falls and the final jump. Run a subset with `TESTS=route.js,letzi.js node tests/run.js`.
+No build step or network downloads are needed. In the game folder run `node tests/run.js` for campaign regression tests and `node tests/run.js --audio` to verify the timing, stem changes, priority and voice settings with real WAV metadata. Set `CREW_SEED` to reproduce a randomized run. The tests simulate canvas and audio, play through all four levels with each friend on all three difficulties, and check health, pickups, theft, respawn, boss waves, scoring, all 13 street scenes, the Toi-Toi robot, the tram wagons, Die Kurve, the river, rösti and the bankers' tells, the mainframe, ticket inspections, falls and the final jump. Run a subset with `TESTS=route.js,letzi.js,limmat.js node tests/run.js`.
 
 The game includes the finished audio clips. Rebuilding voice effects with the optional Python tools requires the original recordings, which are kept separately.
 
@@ -181,11 +195,20 @@ The game includes the finished audio clips. Rebuilding voice effects with the op
 - `letzi.js` runs level 2: the Badenerstrasse fights, the bike gang, tram 2 and the Letzigrund arena, plus the Coop and Migros staff.
 - `letziscape.js` paints the Badenerstrasse, the tram interior and the stadium.
 - `tools/make-badener-cast.py` re-tailors the street thugs into the bikers (`assets/badener.png`).
-- `tools/make-badener-art.py` builds the end of the Badenerstrasse from the hand-drawn street art: houses, the Coop (`assets/badener-street.png`), the burning Coop (`assets/coop-wrecked.png`), the underpass and the tram 2 shelter.
+- `tools/make-badener-art.py` builds the whole Badenerstrasse from three hand-drawn sheets (the Migros and Machida Shoten sheet, the street panels and the burning Coop): `assets/badener-street.png` with the sky, the facades, the pavement and the road, and `assets/coop-wrecked.png`. Run `python3 -I tools/make-badener-art.py shops.webp street.webp wrecked.webp assets` and copy the printed positions into `letziscape.js`.
+- `tools/cut-toibot.py` cuts the TOI-BOT sheet into `assets/toibot.png` (idle, walk, run, machine gun and belly cannon frames, plus the TOI TOI sticker the right way round for frames that face right) and prints the frame table for `toitoi.js`.
 - `tools/cut-beercan.py` cuts the TOI-BOT's beer can and its explosion into `assets/beercan.png`.
 - `tools/cut-shoppers.py` cuts the hand-drawn Coop, Migros and ZFC character sheet into `assets/shoppers.png` and prints the frame table used in `cast.js`.
 - `kurve.js` forms and animates Die Kurve, the fan centipede boss.
-- `mecha.js` draws the pixel-art parts of the TOI-BOT and Die Kurve from `assets/mecha.png`. `tools/make-mecha-art.py` (with `tools/pixelkit.py`) paints that atlas: run `python3 tools/make-mecha-art.py` and paste the printed table into `mecha.js`.
+- `limmat.js` runs level 3: the river and its current, the jet-skis, rösti, the UBS bankers' ambushes and the hand-off to the train.
+- `riverscape.js` paints the Limmat: sky, the Altstadt bank and its reflection, the water and the bridges.
+- `mainframe.js` flies the TOO BIG TO FAIL boss: the mainframe, THE CLOUD, the chairs, desks and waves.
+- `sprites.js` loads sprite atlases (an image plus a table of parts) for `mecha.js` and `limmatart.js`.
+- `limmatart.js` holds the tables for `assets/limmat.png` and `assets/bankers.png`.
+- `tools/make-limmat-art.py` (with `tools/pixelkit.py`) paints the jet-skis (both directions, so the lettering reads), rösti, the gold bar, the briefcase, the CS desk and chair, the pontoon, the mainframe and THE CLOUD into `assets/limmat.png`. It prints the table for `limmatart.js`.
+- `tools/make-banker-cast.py` dresses the hand-drawn bodyguard and pickpocket frames as UBS bankers (red tie, navy jacket) into `assets/bankers.png` and prints their table.
+- `tools/make-limmat-scene.py` paints the river scenery: `assets/limmat-sky.png`, `limmat-bank.png`, `limmat-reflect.png`, `limmat-water.png` and `limmat-bridge.png`. Run `python3 -I tools/make-limmat-scene.py assets`.
+- `mecha.js` holds the table of the pixel-art parts of Die Kurve and the street booth in `assets/mecha.png`. `tools/make-mecha-art.py` (with `tools/pixelkit.py`) paints that atlas: run `python3 tools/make-mecha-art.py` and paste the printed table into `mecha.js`.
 - `toitoi.js` turns the Toi-Toi into the TOI-BOT walker in every level.
 - `tunes.js` selects attack recordings and synthesizes character cues.
 - `jukebox.js` draws the soundtrack picker and handles its touch targets.

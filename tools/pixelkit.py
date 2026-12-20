@@ -164,7 +164,10 @@ class Part:
             img.paste(Image.fromarray(arr))
         self.decal(f)
 
-    def render(self, outline=2, seams=True, glints=True):
+    def render(self, outline=2, seams=True, glints=True, smooth=False, rim=None, rim_w=2.5, ink=INK):
+        """smooth: shade with 16 tones per material and no dither, like the
+        hand-painted sheets. rim: an (r, g, b) back light along the right
+        and lower edges, rim_w pixels deep."""
         has = self.mat >= 0
         gy, gx = np.gradient(ndimage.gaussian_filter(self.hgt, 0.6) * self.P)
         gx /= self.P; gy /= self.P
@@ -175,12 +178,16 @@ class Part:
         out = np.zeros((self.h, self.w, 4), np.uint8)
         for i, name in enumerate(self.mats):
             ramp = RAMPS[name]
+            if smooth:
+                ramp = fine_ramp(ramp)
             body = len(ramp) - 1
             sel = self.mat == i
             v = -0.05 + 1.12 * diff[sel] ** 1.2
             # Ordered dither on the band edges, like the sprite sheets.
             yy, xx = np.nonzero(sel)
             bayer = np.array([[0, 2], [3, 1]])[yy % 2, xx % 2] / 4 - 0.375
+            if smooth:
+                bayer = bayer * 0
             idx = np.clip(np.floor(v * (body - 1) + 0.5 + bayer * 0.35), 0, body - 1).astype(int)
             col = np.array(ramp)[idx]
             if glints:
@@ -198,6 +205,8 @@ class Part:
                 for i, name in enumerate(self.mats):
                     sel = edge & (self.mat == i)
                     out[sel] = RAMPS[name][0]
+        if rim is not None:
+            out = rim_light(out, has, rim, rim_w)
         img = Image.fromarray(out, 'RGBA')
         for f in self.decals:
             f(img, self)
@@ -207,11 +216,32 @@ class Part:
         alpha = arr[..., 3] > 0
         if outline:
             ring = ndimage.binary_dilation(alpha, iterations=outline) & ~alpha
-            arr[ring] = INK
+            arr[ring] = ink
         return Image.fromarray(arr, 'RGBA')
 
     def pivot_px(self):
         return self.px(*self.pivot)
+
+
+def fine_ramp(ramp, steps=16):
+    """Spread a ramp's body colours over more tones; keep the glint."""
+    body = np.array(ramp[:-1], float)
+    t = np.linspace(0, len(body) - 1, steps)
+    lo = np.floor(t).astype(int); hi = np.minimum(lo + 1, len(body) - 1); f = (t - lo)[:, None]
+    fine = body[lo] * (1 - f) + body[hi] * f
+    return [tuple(int(round(v)) for v in col) for col in fine] + [ramp[-1]]
+
+
+def rim_light(out, has, col, width):
+    """Night back light: brighten pixels near the silhouette whose edge
+    faces right or down, fading inwards."""
+    d = ndimage.distance_transform_edt(has)
+    gy, gx = np.gradient(ndimage.gaussian_filter(d, 1.2))
+    facing = np.clip(-(gx * .8 + gy * .6) / (np.hypot(gx, gy) + 1e-6), 0, 1)
+    k = np.clip(1 - (d - 1) / width, 0, 1) * facing * has
+    o = out.astype(float)
+    o[..., :3] = o[..., :3] * (1 - k[..., None] * .75) + np.array(col)[None, None, :] * k[..., None] * .75
+    return np.clip(o, 0, 255).astype(np.uint8)
 
 
 def darker(img, k=0.62, tint=(10, 16, 40)):

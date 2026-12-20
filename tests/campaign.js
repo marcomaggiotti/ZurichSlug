@@ -172,7 +172,7 @@
  tap('arrowup');assert.equal(State.titleMenuIndex,1);
  assert.equal(State.startLevel,0);
  tap('arrowright');assert.equal(State.startLevel,1);
- tap('arrowleft');tap('arrowleft');assert.equal(State.startLevel,2);
+ tap('arrowleft');tap('arrowleft');assert.equal(State.startLevel,START_LEVELS.length-1);
  tap('enter');assert.equal(State.startLevel,0);assert.equal(State.mode,'TITLE');
  tap('arrowup');
  tap('enter');assert.equal(State.mode,'SELECT');

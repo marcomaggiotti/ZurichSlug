@@ -190,36 +190,41 @@ window.onerror=function(msg,src,line,col,err){
 
 </script>
 <script src="assets/atlas.js"></script>
-<script src="crew.js?v=44-1"></script>
-<script src="jukebox.js?v=44-1"></script>
-<script src="tunes.js?v=44-1"></script>
-<script src="bus.js?v=44-1"></script>
-<script src="cast.js?v=44-1"></script>
-<script src="entrances.js?v=44-1"></script>
-<script src="fights.js?v=44-1"></script>
-<script src="roadblock.js?v=44-1"></script>
-<script src="furniture.js?v=44-1"></script>
-<script src="smash.js?v=44-1"></script>
-<script src="drops.js?v=44-1"></script>
-<script src="street.js?v=44-1"></script>
-<script src="venues.js?v=44-1"></script>
-<script src="claus.js?v=44-1"></script>
-<script src="moves.js?v=44-1"></script>
-<script src="wardrobe.js?v=44-1"></script>
-<script src="receipt.js?v=44-1"></script>
-<script src="events.js?v=44-1"></script>
-<script src="night.js?v=44-1"></script>
-<script src="railscape.js?v=44-1"></script>
-<script src="carriages.js?v=44-1"></script>
-<script src="inspectors.js?v=44-1"></script>
-<script src="train-sound.js?v=44-1"></script>
-<script src="train.js?v=44-1"></script>
-<script src="mecha.js?v=44-1"></script>
-<script src="toitoi.js?v=44-1"></script>
-<script src="letziscape.js?v=44-1"></script>
-<script src="kurve.js?v=44-1"></script>
-<script src="letzi.js?v=44-1"></script>
-<script src="soundstage.js?v=44-1"></script>
+<script src="crew.js?v=47-1"></script>
+<script src="jukebox.js?v=47-1"></script>
+<script src="tunes.js?v=47-1"></script>
+<script src="bus.js?v=47-1"></script>
+<script src="cast.js?v=47-1"></script>
+<script src="entrances.js?v=47-1"></script>
+<script src="fights.js?v=47-1"></script>
+<script src="roadblock.js?v=47-1"></script>
+<script src="furniture.js?v=47-1"></script>
+<script src="smash.js?v=47-1"></script>
+<script src="drops.js?v=47-1"></script>
+<script src="street.js?v=47-1"></script>
+<script src="venues.js?v=47-1"></script>
+<script src="claus.js?v=47-1"></script>
+<script src="moves.js?v=47-1"></script>
+<script src="wardrobe.js?v=47-1"></script>
+<script src="receipt.js?v=47-1"></script>
+<script src="events.js?v=47-1"></script>
+<script src="night.js?v=47-1"></script>
+<script src="railscape.js?v=47-1"></script>
+<script src="carriages.js?v=47-1"></script>
+<script src="inspectors.js?v=47-1"></script>
+<script src="train-sound.js?v=47-1"></script>
+<script src="train.js?v=47-1"></script>
+<script src="sprites.js?v=47-1"></script>
+<script src="mecha.js?v=47-1"></script>
+<script src="toitoi.js?v=47-1"></script>
+<script src="letziscape.js?v=47-1"></script>
+<script src="kurve.js?v=47-1"></script>
+<script src="letzi.js?v=47-1"></script>
+<script src="limmatart.js?v=47-1"></script>
+<script src="riverscape.js?v=47-1"></script>
+<script src="mainframe.js?v=47-1"></script>
+<script src="limmat.js?v=47-1"></script>
+<script src="soundstage.js?v=47-1"></script>
 <script>
 
 
@@ -558,7 +563,7 @@ const Music = (() => {
   let track = null;
   let trackIndex = -1;
   let playingBoss = false;
-  const inBossFight = () => State.mode==='PLAY' && State.mission===0 && (Claus.active() || (typeof Letzi!=='undefined' && Letzi.bossFight()));
+  const inBossFight = () => State.mode==='PLAY' && State.mission===0 && (Claus.active() || (typeof Letzi!=='undefined' && Letzi.bossFight()) || (typeof Limmat!=='undefined' && Limmat.bossFight()));
 
   // Follow Nachtzug's actual playhead, including pauses and loop boundaries.
   function clubBeat() {
@@ -1968,7 +1973,7 @@ function respawnOrGameOver() {
   State.player._deathHandled = false;
   if (State.vehicle) State.vehicle.mounted = false;
   if (State.level?.toitoi) ToiToi.respawn(State.player);
-  if(Train.active()) Train.respawn(); else if(Letzi.active()) Letzi.respawn(); else focusCameraOnPlayer(true);
+  if(Train.active()) Train.respawn(); else if(Letzi.active()) Letzi.respawn(); else if(Limmat.active()) Limmat.respawn(); else focusCameraOnPlayer(true);
   State.hudBanner = `LIVES x${State.lives}`;
   State.bannerTimer = 1.2;
   if (State.mission===0) caption('Back in action!', Crew.current().name, 1.2);
@@ -2117,6 +2122,8 @@ function damageEnemy(en, dmg, srcX) {
   if (!en.alive) return;
   if (en.kind==='policeCar') return Roadblock.hit(en,dmg,srcX);
   if (en.kurve) return Kurve.hit(en,dmg,srcX);
+  if (en.mainframe) return Mainframe.hit(en,dmg,srcX);
+  if (en.limmat && !Limmat.hittable(en)) return;
   if(State.mission===0) dmg=Street.guardDamage(en,dmg,srcX);
   let shieldBlocked=false;
   if (en.kind==='shield' && srcX != null) {
@@ -2144,7 +2151,7 @@ function damageEnemy(en, dmg, srcX) {
     if(State.mission===0) Night.ko(en,srcX);
     if(en.kind==='inspector' && Train.active()) Train.onDefeat(en);
     if(en.letzi) Letzi.onDefeat(en);
-    if (en.kind==='inspector' || en.letzi || en.arena || en.section!=null || en.kind==='pusher' || en.kind==='pickpocket' || en.kind==='bodyguard') {
+    if (en.kind==='inspector' || en.letzi || en.limmat || en.arena || en.section!=null || en.kind==='pusher' || en.kind==='pickpocket' || en.kind==='bodyguard') {
       en.deadT=0.65;
       AudioFX.land();
     } else {
@@ -2153,6 +2160,7 @@ function damageEnemy(en, dmg, srcX) {
       explosionBurst(en.x+en.w/2, en.y+en.h/2, deathPower, '#f0c14a');
       State.shake=2;
     }
+    if (en.limmat) Limmat.onDefeat(en);
     // classic MS-ish weapon candy
     if (State.mission!==0 && Math.random() < difficultyConfig().dropChance) {
       const kind = choice(['heavy','rocket','grenade','heal']);
@@ -2205,7 +2213,7 @@ function damageBoss(dmg) {
 
 // ownArt: the caller draws its own explosion (the TOI-BOT's beer can).
 function explodeAt(x,y,r,dmg, from, ownArt=false) {
-  if (from==='player' && State.level.smash && !State.level.letzi) Smash.blast(x,y,r,dmg);
+  if (from==='player' && State.level.smash && !State.level.letzi && !State.level.limmat) Smash.blast(x,y,r,dmg);
   const power=clamp((r||24)/30,0.8,1.35);
   AudioFX.explode(power); if (!ownArt) explosionBurst(x,y,power,'#f0c14a'); State.shake = Math.min(8, 3+r/10);
   State.entities.forEach(en => {
@@ -2608,6 +2616,7 @@ function updateEnemies(dt) {
     if (en.hurtT>0) en.hurtT -= dt;
     if (en.kind==='inspector') return Inspectors.update(en,p,dt);
     if (en.letzi) return Letzi.update(en,p,dt);
+    if (en.limmat) return Limmat.update(en,p,dt);
     if (Street.update(en,p,dt)) return;
     if (en.kind==='bodyguard') return Claus.updateGuard(en,dt);
     if (en.type==='pow') {
@@ -3000,7 +3009,7 @@ function updatePlay(dt) {
     State.player.deadTimer -= dt;
     if (State.boss && !State.boss.alive) {
       updateBoss(dt);
-      if (Train.active() || Letzi.active()) return;
+      if (Train.active() || Letzi.active() || Limmat.active()) return;
       if (State.level.smash) Smash.update(dt);
     }
     if (State.mode!=='PLAY') return;
@@ -3030,6 +3039,7 @@ function updatePlay(dt) {
     return;
   }
   if (Letzi.active()) { Letzi.step(dt); return; }
+  if (Limmat.active()) { Limmat.step(dt); return; }
   updateSpawns();
   // Render the waiting street crew during the arrival, but freeze combat
   // until the player's feet touch the pavement (or the intro is skipped).
@@ -3041,7 +3051,7 @@ function updatePlay(dt) {
   }
   updateEnemies(dt);
   updateBoss(dt);
-  if (Train.active() || Letzi.active()) return;
+  if (Train.active() || Letzi.active() || Limmat.active()) return;
   if (State.mission===0 && State.mode==='PLAY') Moves.update(dt);
   updateBullets(dt);
   updateDecors(dt);
@@ -3138,6 +3148,7 @@ const TITLE_MENU_TOP = 104, TITLE_MENU_STEP = 25;
 const START_LEVELS = [
   {name:'LANGSTRASSE', place:'Langstrasse · House of Klaus'},
   {name:'BADENERSTR.', place:'Zypressenstrasse → Letzigrund'},
+  {name:'LIMMAT', place:'Bellevue → Platzspitz'},
   {name:'LAST TRAIN', place:'Zürich HB → Schlieren'}
 ];
 function loadStartLevel() {
@@ -3157,8 +3168,9 @@ function skipToStartLevel() {
   Night.setPractice(true);
   Object.assign(State.level.route,{power:3,bonus:2,refilled:true});
   if (level===1) Letzi.start();
+  else if (level===2) Limmat.start();
   else Train.start();
-  const s=State.level.letzi||State.level.train;
+  const s=State.level.letzi||State.level.limmat||State.level.train;
   if (s) s.fade=.5;
 }
 function activateTitleMenu() {
@@ -3552,349 +3564,461 @@ function drawPusher(enemy) {
   ctx.restore();
 }
 
+// ------------------------------------------------------------
+// WORLD RENDERING: drawWorld paints the layers back to front;
+// each layer has its own function below.
+// ------------------------------------------------------------
 function drawWorld() {
   if (!State.level || !State.player) return;
-  const theme = State.level.theme;
-  // Snap once to a physical pixel for the whole world, including doors.
-  const density = State.renderScale || 1;
-  const cam = Math.round(Venues.viewX()*density)/density;
-  // Keep feedback readable without moving the whole scene by double-digit
-  // logical pixels on high-density displays.
-  const shake = (State.mode==='PAUSE'||State.mode==='OPTIONS') ? 0 : Math.min(4,State.shake*(State.shakeScale??0.5));
-  const shakeX = shake>0 ? rand(-shake, shake) : 0;
-  const shakeY = shake>0 ? rand(-shake, shake)*0.6 : 0;
+  const scene = worldScene();
+  const shake = worldShakeOffset();
   ctx.save();
   try {
-  ctx.translate(shakeX, shakeY);
-
-  const insideClub = Claus.active() && !Venues.outside();
-  const onTrain=Train.active(), inLetzi=Letzi.active(), offStreet=onTrain || inLetzi;
-  if (onTrain) Train.draw(cam);
-  else if (inLetzi) Letzi.draw(cam);
-  else if (insideClub) Claus.drawClub();
-  else if (State.level.id !== 0 || !Venues.drawStreet(cam)) {
-    drawStandardBackdrop(theme, cam);
-  }
-
-  if (State.mission===0 && State.mode!=='TOUR' && !inLetzi) Night.lights();
-  if (State.debug) {
-    ctx.fillStyle = '#19f58a';
-    ctx.fillRect(0, 0, 4, H);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(8, 16, 70, 12);
-    ctx.fillStyle = '#9affc2';
-    ctx.font = '9px monospace';
-    ctx.fillText('PLAY', 12, 25);
-  }
-
-  ctx.translate(-cam, 0);
-  if (!offStreet && State.mission===0 && cam<W) Bus.draw();
-  const aftermath=State.level.smash && Smash.previewing();
-  if (!offStreet && !insideClub && State.level.route?.car) {
-    const car=State.level.route.car;
-    Roadblock.draw(aftermath ? {...car,hp:0,alive:false,destroyedAt:State.runTime-5} : car,cam);
-  }
-  if (!offStreet && State.level.smash) Smash.draw(cam,insideClub);
-  if (!offStreet && State.mission===0 && State.mode!=='TOUR' && !insideClub) {
-    ctx.save(); ctx.translate(cam,0); StreetEvents.draw(); ctx.restore();
-  }
-
-  // Mission 2 ends on a river dock so its gunboat is actually afloat.
-  if(!offStreet) drawBossArenaSurface(State.level);
-
-  // Atmospheric particles stay behind actors and gameplay effects.
-  for (const pt of State.particles) if (pt.layer==='ambient') drawParticle(pt);
-
-  // Animated gunship; bomb positions are derived from this exact pose.
-  if (State.flags.heli>0) {
-    const heli=heliPose();
-    const sprite=Art.helicopter(Math.floor(State.runTime*18));
-    const size=spriteSize(sprite,140,52);
-    ctx.drawImage(sprite,Math.round(heli.x),Math.round(heli.y),size.w,size.h);
-  }
-
-  // decorative props
-    if (State.level.decors) {
-    for (const d of State.level.decors) {
-      if (d.x < cam-50 || d.x > cam+W+50) continue;
-      if (!d.alive && d.destroyT<=0) continue;
-      const img = Art.decor(d.kind);
-      const native = spriteSize(img, 24, 24);
-      const nativeH = native.h;
-      const nativeW = native.w;
-      // Street furniture must read against a 32x40 hero: lamps are roughly
-      // twice a person, warning signs stand clearly above shoulder height.
-      const propScale = decorScaleFor(d.kind);
-      const ih = Math.round(nativeH*propScale);
-      const iw = Math.round(nativeW*propScale);
-      const swayKinds = {grass:1,bush:1,palm:1,vine:1};
-      const bob = swayKinds[d.kind] ? Math.sin((State.runTime||0)*2.1 + (d.bob||0))*1.0 : 0;
-      const dx = d.x - (iw>>1);
-      const dy = (d.y||GROUND_BASE) - ih + 1 + bob;
-      if (!d.alive) {
-        const remaining=clamp(d.destroyT/0.48,0,1);
-        const progress=1-remaining;
-        ctx.save();
-        ctx.globalAlpha=remaining;
-        ctx.translate(d.x,d.y||GROUND_BASE);
-        ctx.rotate((d.fallDir||1)*progress*1.18);
-        if ((d.flip||1)<0) ctx.scale(-1,1);
-        ctx.drawImage(img,-iw/2,-ih,iw,ih);
-        ctx.restore();
-        ctx.globalAlpha=1;
-        continue;
-      }
-      ctx.fillStyle='rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(d.x, (d.y||GROUND_BASE)-1, Math.max(6, iw*0.28), 2.4, 0, 0, Math.PI*2); ctx.fill();
-      if ((d.flip||1) < 0) drawImageFacing(img, dx, dy, -1, iw, ih);
-      else ctx.drawImage(img, dx, dy, iw, ih);
-    }
-  }
-
-  // solids (skip drawing generic ground tiles — replaced by infinite full-bottom strip)
-  for (const s of State.level.solids) {
-    if (!s.alive) continue;
-    if (s.x > cam+W+20 || s.x+s.w < cam-20) continue;
-    if (s.type==='ground') continue;
-    else if (s.type==='wall') {
-      drawTiledSprite(Art.tile('wall', theme), s.x, s.y, s.w, s.h);
-    } else if (s.type==='platform') {
-      const th = s.theme != null ? s.theme : theme;
-      const visualY=s.visualY!=null?s.visualY:s.y;
-      const span=Art.platformSpan(th);
-      const support=Art.platformSupport(th);
-      const naturalW=span.naturalWidth||span.width||128;
-      const naturalH=span.naturalHeight||span.height||24;
-      const visualH=24;
-      const supportTop=visualY+visualH-6;
-      const supportH=GROUND_BASE-supportTop;
-      if (supportH>5) {
-        const supportW=20;
-        const anchors=s.w>=92?[0.25,0.75]:[0.5];
-        for(const anchor of anchors) {
-          const sx=Math.round(s.x+s.w*anchor-supportW/2);
-          ctx.fillStyle='rgba(0,0,0,0.22)';
-          ctx.fillRect(sx+3,GROUND_BASE-2,supportW-6,3);
-          ctx.drawImage(support,sx,supportTop,supportW,supportH+2);
-        }
-      }
-      if (th!==1) {
-        ctx.fillStyle = 'rgba(0,0,0,0.28)';
-        ctx.fillRect(s.x+2,visualY+visualH-3,Math.max(0,s.w-4),4);
-      }
-      ctx.drawImage(span,0,0,naturalW,naturalH,s.x,visualY,s.w,visualH);
-      ctx.fillStyle = th===1 ? 'rgba(255,220,150,0.22)' : th===2 ? 'rgba(210,230,250,0.2)' : 'rgba(245,236,210,0.2)';
-      ctx.fillRect(s.x, visualY, s.w, 1);
-    }
-else if (s.type==='crate') { const im=Art.tile('crate', theme); const size=spriteSize(im,26,24); ctx.drawImage(im, s.x+s.w/2-size.w/2, s.y+s.h-size.h+2, size.w, size.h); }
-    else if (s.type==='barrel') { const im=Art.tile('barrel', theme); const size=spriteSize(im,18,26); ctx.drawImage(im, s.x+s.w/2-size.w/2, s.y+s.h-size.h, size.w, size.h); }
-    else if (s.type==='weak') {
-      drawTiledSprite(Art.tile('wall', theme), s.x, s.y, s.w, s.h);
-      ctx.fillStyle='rgba(240,193,74,0.25)'; ctx.fillRect(s.x,s.y,s.w,s.h);
-    }
-  }
-
-  // entities
-  for (const en of State.entities) {
-    if (aftermath) continue;
-    if (en.kind==='inspector') { Inspectors.draw(en); continue; }
-    if (en.letzi && Letzi.drawActor(en)) continue;
-    if (Street.draw(en)) continue;
-    if (en.kind==='bodyguard') { Claus.drawGuard(en); continue; }
-    if (en.type==='enemy') {
-      const foot = Math.min(GROUND_BASE, en.y + en.h);
-      ctx.fillStyle='rgba(0,0,0,0.30)';
-      ctx.beginPath(); ctx.ellipse(en.x+en.w/2, foot-1, Math.max(8,en.w*0.35), 3, 0, 0, Math.PI*2); ctx.fill();
-      if (en.kind==='pusher') {
-        drawPusher(en);
-        continue;
-      }
-      let frame = 'idle';
-      if (!en.alive) frame = 'die';
-      else if (en.kind==='grunt' && Math.abs(en.vx||0)>0.05) frame = ((Math.floor((en.walkPhase||0))%2) ? 'walk' : 'idle');
-      else if (en.shootFlash>0) frame = 'idle';
-      const img = Art.enemy(en.kind, frame);
-      const bob = (frame==='walk') ? ((Math.floor(en.walkPhase*2)%2)?1:0) : 0;
-      if (!en.alive) ctx.globalAlpha=clamp((en.deadT||0)/0.2,0,1);
-      // Enemy source art faces left; logical facing is movement/aim direction.
-      // Invert only at draw time so bullets and AI keep their world direction.
-      const hurtBlink=en.alive&&en.hurtT>0&&(Math.floor(en.hurtT*100)%2===0);
-      if (!hurtBlink) drawSpriteOnFeet(img, en, -en.facing, en.kind==='truck'?72:32, en.kind==='truck'?40:(en.kind==='turret'?28:36), -bob, en.kind==='truck'?2:1);
-      ctx.globalAlpha=1;
-      if (en.alive && en.shootFlash>0) {
-        const mz = Art.vfx('muzzle');
-        const size = spriteSize(mz, 18, 14);
-        const mx = en.facing>0 ? en.x+en.w-2 : en.x-size.w+2;
-        drawImageFacing(mz, Math.round(mx), Math.round(en.y+9-size.h/2), en.facing, size.w, size.h);
-      }
-    } else if (en.type==='pow') {
-      const img = Art.pow();
-      const bob = en.freed ? 0 : -Math.abs(Math.sin(en.bob)*2);
-      // shadow
-      ctx.fillStyle='rgba(0,0,0,0.3)';
-      const powFoot = Math.min(GROUND_BASE, en.y+en.h);
-      ctx.beginPath(); ctx.ellipse(en.x+en.w/2, powFoot-1, 8, 2.5, 0, 0, Math.PI*2); ctx.fill();
-      drawSpriteOnFeet(img, en, en.freed?1:-1, 24, 36, bob);
-      if (en.freed) {
-        ctx.fillStyle='#fde68a'; ctx.font='8px monospace'; ctx.fillText('RUN', en.x, en.y-2);
-      }
-        } else if (en.type==='pickup') {
-      const y = en.y + Math.sin(en.bob)*2;
-      const key = en.kind==='heavy' ? 'prop_pickup_heavy' : en.kind==='rocket' ? 'prop_pickup_rocket' : en.kind==='heal' || en.kind==='repair' ? 'prop_pickup_heal' : 'prop_pickup_grenade';
-      const grenadePickup=en.kind==='grenade';
-      const ic = Art.asset(key, grenadePickup?24:14, grenadePickup?20:14);
-      ctx.fillStyle='rgba(0,0,0,0.25)';
-      ctx.beginPath(); ctx.ellipse(en.x+7, y+16, 7, 2.5, 0, 0, Math.PI*2); ctx.fill();
-      if (ic && ic.complete) {
-        const size = spriteSize(ic, grenadePickup?24:14, grenadePickup?20:14);
-        ctx.drawImage(ic, Math.round(en.x+en.w/2-size.w/2), Math.round(y+en.h/2-size.h/2), size.w, size.h);
-      } else {
-        const col = en.kind==='heavy'?'#60a5fa': en.kind==='rocket'?'#f87171': en.kind==='heal'||en.kind==='repair'?'#4ade80':'#fbbf24';
-        ctx.fillStyle=col; ctx.fillRect(en.x,y,14,14);
-        ctx.strokeStyle='#111'; ctx.strokeRect(en.x+0.5,y+0.5,13,13);
-        ctx.fillStyle='#111'; ctx.font='8px monospace';
-        ctx.fillText((en.kind[0]||'?').toUpperCase(), en.x+4, y+10);
-      }
-    }
-  }
-
-  // vehicle
-  if (State.vehicle && (State.vehicle.alive || State.vehicle.explodeT>0)) {
-    const v=State.vehicle; const img=Art.vehicle(v.alive?v.anim:'explode');
-    if (!v.alive) ctx.globalAlpha=clamp(v.explodeT/0.45,0.25,1);
-    // Vehicle source art faces left, like enemy and boss atlas art.
-    const vehicleHurtBlink=v.alive&&v.damageFlash>0&&Math.floor(v.damageFlash*42)%2===0;
-    if (!vehicleHurtBlink) drawSpriteOnFeet(img, v, -(v.facing||1), 80, 48);
-    ctx.globalAlpha=1;
-    if (v.alive && v.shootFlash>0) {
-      const muzzle=Art.vfx('muzzle');
-      const size=spriteSize(muzzle,18,14);
-      const muzzlePos=vehicleMuzzlePosition(v);
-      const mx=v.facing>0?muzzlePos.x:muzzlePos.x-size.w;
-      drawImageFacing(muzzle,Math.round(mx),Math.round(muzzlePos.y-size.h/2),v.facing,size.w,size.h);
-    }
-    // hp bar
-    if (v.alive) {
-      const hpW = Math.min(52, v.w);
-      const hpX = Math.round(v.x+(v.w-hpW)/2);
-      ctx.fillStyle='#000'; ctx.fillRect(hpX, v.y-6, hpW, 3);
-      ctx.fillStyle='#4ade80'; ctx.fillRect(hpX, v.y-6, hpW*clamp(v.hp/v.maxHp,0,1), 3);
-    }
-  }
-
-  // boss
-  if (insideClub && !aftermath) Claus.drawBoss();
-  else if (State.boss && !State.boss.club) {
-    const b=State.boss;
-    const img=Art.boss(b.id, b.alive?b.anim:'defeat');
-    const dying=!b.alive&&b.deathTimer!=null;
-    const deathRatio=dying?clamp(b.deathTimer/(b.deathDuration||1.8),0,1):1;
-    if (dying) ctx.globalAlpha=Math.max(0.22,deathRatio);
-    else if (b.alive && b.hurtT>0 && Math.floor(b.hurtT*100)%2===0) ctx.globalAlpha=0.46;
-    // Boss atlas art also faces left natively, like the infantry atlas.
-    const deathProgress=dying?1-deathRatio:0;
-    const deathSettle=dying?(b.id===0?deathProgress*3:b.id===1?deathProgress*9:deathProgress*2):0;
-    drawSpriteOnFeet(img,b,-(b.facing||-1),b.id===2?112:132,b.id===2?88:(b.id===1?72:63),deathSettle);
-    ctx.globalAlpha=1;
-    if (b.alive && b.attackT>0 && b.id<2) {
-      const muzzle=Art.vfx('muzzle');
-      const size=spriteSize(muzzle,18,14);
-      const muzzlePos=bossMuzzlePosition(b);
-      ctx.save();
-      ctx.translate(Math.round(muzzlePos.x),Math.round(muzzlePos.y));
-      ctx.rotate(muzzlePos.angle);
-      ctx.drawImage(muzzle,0,-size.h/2,size.w,size.h);
-      ctx.restore();
-    }
-    if (b.alive) {
-      ctx.fillStyle='#000'; ctx.fillRect(b.x, b.y-8, b.w, 4);
-      ctx.fillStyle=b.phase===2?'#fb923c':'#f87171';
-      ctx.fillRect(b.x, b.y-8, b.w*clamp(b.hp/b.maxHp,0,1), 4);
-      ctx.fillStyle='#fff'; ctx.font='8px monospace'; ctx.fillText(`${b.name}  P${b.phase}`, b.x, b.y-10);
-    }
-  }
-
-  // player
-  if(!offStreet) Drops.draw();
-  ToiToi.draw();
-  const p = Venues.walker(State.player,cam);
-  if (p && !State.level.train?.fall && (State.mission!==0 || !Bus.hidden())) {
-    if (!p.inVehicle && !p.riding && !p.hidden) {
-      if (State.mission!==0 && p.invuln>0 && Math.floor(p.invuln*20)%2===0) {
-        // flicker
-      } else {
-        // contact shadow
-        ctx.fillStyle='rgba(0,0,0,0.35)';
-        const shadowY=shadowSurfaceY(p);
-        const shadowScale=clamp(1-(shadowY-(p.y+p.h))/100,0.35,1);
-        ctx.beginPath(); ctx.ellipse(p.x+p.w/2, shadowY-1, 10*shadowScale, 3*shadowScale, 0, 0, Math.PI*2); ctx.fill();
-        if (State.mission===0) {
-          Night.aura(p);
-          Crew.drawPlayer(p);
-        }
-        else {
-          const img = Art.hero(p.anim, p.facing);
-          drawSpriteOnFeet(img, p, p.facing, 32, 40, 0, heroPoseScale(p.anim));
-        }
-      }
-    }
-  }
-
-  if (State.mission===0) Moves.draw();
-
-  // bullets
-  for (const b of State.bullets) {
-    if (ToiToi.drawBullet(b) || (inLetzi && Letzi.drawBullet(b))) continue;
-    if (Street.drawBullet(b)) continue;
-    if (b.kind==='rocket') {
-      ctx.fillStyle='#f97316'; ctx.fillRect(b.x,b.y,7,4);
-      ctx.fillStyle='#fde68a'; ctx.fillRect(b.x-2,b.y+1,3,2);
-    } else if (b.kind==='grenade') {
-      ctx.fillStyle='#17210f'; ctx.beginPath(); ctx.arc(b.x+2,b.y+2,3.5,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle='#5f7a32'; ctx.beginPath(); ctx.arc(b.x+2,b.y+2,2.5,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle='#9bb85a'; ctx.fillRect(b.x+1,b.y,2,1);
-      ctx.fillStyle='#9ca3af'; ctx.fillRect(b.x+3,b.y-2,2,2);
-      ctx.fillStyle='#d6a93a'; ctx.fillRect(b.x+5,b.y-2,2,1);
-    } else if (b.kind==='bomb') {
-      ctx.strokeStyle=Math.floor(State.runTime*10)%2?'#ef4444':'#fca5a5';
-      ctx.beginPath(); ctx.ellipse(b.x+3,GROUND_BASE-2,10,3,0,0,Math.PI*2); ctx.stroke();
-      ctx.fillStyle='#1f2937'; ctx.fillRect(b.x+1,b.y,4,6);
-      ctx.fillStyle='#64748b'; ctx.fillRect(b.x,b.y+2,6,4);
-      ctx.fillStyle='#ef4444'; ctx.fillRect(b.x+2,b.y+6,2,2);
-    } else {
-      const bil = Art.bullet();
-      if (b.vx < 0) drawImageFacing(bil, b.x, b.y, -1, 8, 4);
-      else ctx.drawImage(bil, b.x, b.y, 8, 4);
-      if (b.kind==='heavy') { ctx.fillStyle='rgba(147,197,253,0.7)'; ctx.fillRect(b.x-2,b.y,3,2); }
-    }
-  }
-
-  // particles / floats
-  for (const pt of State.particles) {
-    if (pt.layer==='ambient') continue;
-    drawParticle(pt);
-  }
-  for (const f of State.floats) {
-    ctx.globalAlpha = clamp(f.t,0,1);
-    ctx.font='bold 9px monospace';
-    ctx.fillStyle='#100a20'; ctx.fillText(f.text, f.x+1, f.y+1);
-    ctx.fillStyle=f.col; ctx.fillText(f.text, f.x, f.y);
-    ctx.globalAlpha = 1;
-  }
-
-  if(onTrain){ctx.save();ctx.translate(cam,0);Train.foreground();ctx.restore();}
-  if(inLetzi) Letzi.foreground();
-  if (State.debug) {
-    ctx.strokeStyle='#0f0';
-    if (p) ctx.strokeRect(p.x,p.y,p.w,p.h);
-    State.entities.forEach(e => ctx.strokeRect(e.x,e.y,e.w,e.h));
-    if (State.boss) ctx.strokeRect(State.boss.x,State.boss.y,State.boss.w,State.boss.h);
-  }
-
+    ctx.translate(shake.x, shake.y);
+    drawSceneBackdrop(scene);
+    if (State.debug) drawDebugBadge();
+    ctx.translate(-scene.cam, 0);
+    drawStreetSetPieces(scene);
+    // Atmospheric particles stay behind actors and gameplay effects.
+    for (const pt of State.particles) if (pt.layer==='ambient') drawParticle(pt);
+    drawHelicopter();
+    drawDecors(scene.cam);
+    drawSolids(scene);
+    if (!scene.aftermath) for (const en of State.entities) drawEntity(en);
+    drawVehicle();
+    drawBossLayer(scene);
+    const walker = drawPlayerLayer(scene);
+    if (State.mission===0) Moves.draw();
+    for (const b of State.bullets) drawBullet(b, scene.inLetzi);
+    for (const pt of State.particles) if (pt.layer!=='ambient') drawParticle(pt);
+    drawFloats();
+    drawSceneForeground(scene);
+    if (State.debug) drawDebugHitboxes(walker);
   } finally {
     try { ctx.restore(); } catch (e) {}
     try { setLogicalCanvasTransform(); ctx.globalAlpha = 1; } catch (e) {}
   }
+}
+
+// Where the camera is and which kind of scene is on screen.
+function worldScene() {
+  // Snap once to a physical pixel for the whole world, including doors.
+  const density = State.renderScale || 1;
+  const onTrain = Train.active(), inLetzi = Letzi.active(), inLimmat = Limmat.active();
+  return {
+    cam: Math.round(Venues.viewX()*density)/density,
+    theme: State.level.theme,
+    insideClub: Claus.active() && !Venues.outside(),
+    onTrain,
+    inLetzi,
+    inLimmat,
+    offStreet: onTrain || inLetzi || inLimmat,
+    aftermath: State.level.smash && Smash.previewing(),
+  };
+}
+
+// Keep feedback readable without moving the whole scene by double-digit
+// logical pixels on high-density displays.
+function worldShakeOffset() {
+  const paused = State.mode==='PAUSE' || State.mode==='OPTIONS';
+  const shake = paused ? 0 : Math.min(4, State.shake*(State.shakeScale??0.5));
+  if (shake <= 0) return {x: 0, y: 0};
+  return {x: rand(-shake, shake), y: rand(-shake, shake)*0.6};
+}
+
+function drawSceneBackdrop({cam, theme, insideClub, onTrain, inLetzi, inLimmat}) {
+  if (onTrain) Train.draw(cam);
+  else if (inLetzi) Letzi.draw(cam);
+  else if (inLimmat) Limmat.draw(cam);
+  else if (insideClub) Claus.drawClub();
+  else if (State.level.id !== 0 || !Venues.drawStreet(cam)) drawStandardBackdrop(theme, cam);
+  if (State.mission===0 && State.mode!=='TOUR' && !inLetzi && !inLimmat) Night.lights();
+}
+
+function drawDebugBadge() {
+  ctx.fillStyle = '#19f58a';
+  ctx.fillRect(0, 0, 4, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(8, 16, 70, 12);
+  ctx.fillStyle = '#9affc2';
+  ctx.font = '9px monospace';
+  ctx.fillText('PLAY', 12, 25);
+}
+
+// What belongs to the street itself: the bus, the police roadblock, the
+// smash-up, street events and the boss arena floor.
+function drawStreetSetPieces({cam, insideClub, offStreet, aftermath}) {
+  if (offStreet) return;
+  if (State.mission===0 && cam<W) Bus.draw();
+  const car = State.level.route?.car;
+  if (!insideClub && car) {
+    Roadblock.draw(aftermath ? {...car, hp:0, alive:false, destroyedAt:State.runTime-5} : car, cam);
+  }
+  if (State.level.smash) Smash.draw(cam, insideClub);
+  if (State.mission===0 && State.mode!=='TOUR' && !insideClub) {
+    ctx.save(); ctx.translate(cam, 0); StreetEvents.draw(); ctx.restore();
+  }
+  // Mission 2 ends on a river dock so its gunboat is actually afloat.
+  drawBossArenaSurface(State.level);
+}
+
+// Animated gunship; bomb positions are derived from this exact pose.
+function drawHelicopter() {
+  if (!(State.flags.heli > 0)) return;
+  const heli = heliPose();
+  const sprite = Art.helicopter(Math.floor(State.runTime*18));
+  const size = spriteSize(sprite, 140, 52);
+  ctx.drawImage(sprite, Math.round(heli.x), Math.round(heli.y), size.w, size.h);
+}
+
+const SWAYING_DECOR = {grass:1, bush:1, palm:1, vine:1};
+function drawDecors(cam) {
+  for (const d of State.level.decors || []) {
+    if (d.x < cam-50 || d.x > cam+W+50) continue;
+    if (!d.alive && d.destroyT<=0) continue;
+    drawDecor(d);
+  }
+}
+
+function drawDecor(d) {
+  const img = Art.decor(d.kind);
+  const native = spriteSize(img, 24, 24);
+  // Street furniture must read against a 32x40 hero: lamps are roughly
+  // twice a person, warning signs stand clearly above shoulder height.
+  const propScale = decorScaleFor(d.kind);
+  const ih = Math.round(native.h*propScale);
+  const iw = Math.round(native.w*propScale);
+  const groundY = d.y || GROUND_BASE;
+  if (!d.alive) {
+    drawToppledDecor(d, img, iw, ih);
+    return;
+  }
+  const bob = SWAYING_DECOR[d.kind] ? Math.sin((State.runTime||0)*2.1 + (d.bob||0))*1.0 : 0;
+  const dx = d.x - (iw>>1);
+  const dy = groundY - ih + 1 + bob;
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(d.x, groundY-1, Math.max(6, iw*0.28), 2.4, 0, 0, Math.PI*2); ctx.fill();
+  if ((d.flip||1) < 0) drawImageFacing(img, dx, dy, -1, iw, ih);
+  else ctx.drawImage(img, dx, dy, iw, ih);
+}
+
+// A knocked-over prop tips away from the hit and fades out.
+function drawToppledDecor(d, img, iw, ih) {
+  const remaining = clamp(d.destroyT/0.48, 0, 1);
+  const progress = 1-remaining;
+  ctx.save();
+  ctx.globalAlpha = remaining;
+  ctx.translate(d.x, d.y||GROUND_BASE);
+  ctx.rotate((d.fallDir||1)*progress*1.18);
+  if ((d.flip||1) < 0) ctx.scale(-1, 1);
+  ctx.drawImage(img, -iw/2, -ih, iw, ih);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+// Generic ground tiles are not drawn: the full-width ground strip replaces them.
+function drawSolids({cam, theme}) {
+  for (const s of State.level.solids) {
+    if (!s.alive || s.type==='ground') continue;
+    if (s.x > cam+W+20 || s.x+s.w < cam-20) continue;
+    drawSolid(s, theme);
+  }
+}
+
+function drawSolid(s, theme) {
+  if (s.type==='wall') {
+    drawTiledSprite(Art.tile('wall', theme), s.x, s.y, s.w, s.h);
+  } else if (s.type==='platform') {
+    drawPlatform(s, s.theme != null ? s.theme : theme);
+  } else if (s.type==='crate') {
+    const im = Art.tile('crate', theme);
+    const size = spriteSize(im, 26, 24);
+    ctx.drawImage(im, s.x+s.w/2-size.w/2, s.y+s.h-size.h+2, size.w, size.h);
+  } else if (s.type==='barrel') {
+    const im = Art.tile('barrel', theme);
+    const size = spriteSize(im, 18, 26);
+    ctx.drawImage(im, s.x+s.w/2-size.w/2, s.y+s.h-size.h, size.w, size.h);
+  } else if (s.type==='weak') {
+    drawTiledSprite(Art.tile('wall', theme), s.x, s.y, s.w, s.h);
+    ctx.fillStyle = 'rgba(240,193,74,0.25)'; ctx.fillRect(s.x, s.y, s.w, s.h);
+  }
+}
+
+const PLATFORM_VISUAL_H = 24;
+const PLATFORM_SUPPORT_W = 20;
+function drawPlatform(s, th) {
+  const visualY = s.visualY != null ? s.visualY : s.y;
+  const span = Art.platformSpan(th);
+  const naturalW = span.naturalWidth || span.width || 128;
+  const naturalH = span.naturalHeight || span.height || 24;
+  drawPlatformSupports(s, th, visualY);
+  if (th !== 1) {
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(s.x+2, visualY+PLATFORM_VISUAL_H-3, Math.max(0, s.w-4), 4);
+  }
+  ctx.drawImage(span, 0, 0, naturalW, naturalH, s.x, visualY, s.w, PLATFORM_VISUAL_H);
+  ctx.fillStyle = th===1 ? 'rgba(255,220,150,0.22)' : th===2 ? 'rgba(210,230,250,0.2)' : 'rgba(245,236,210,0.2)';
+  ctx.fillRect(s.x, visualY, s.w, 1);
+}
+
+// Posts from the platform down to the street, one or two by width.
+function drawPlatformSupports(s, th, visualY) {
+  const support = Art.platformSupport(th);
+  const supportTop = visualY+PLATFORM_VISUAL_H-6;
+  const supportH = GROUND_BASE-supportTop;
+  if (!(supportH > 5)) return;
+  const anchors = s.w>=92 ? [0.25, 0.75] : [0.5];
+  for (const anchor of anchors) {
+    const sx = Math.round(s.x+s.w*anchor-PLATFORM_SUPPORT_W/2);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(sx+3, GROUND_BASE-2, PLATFORM_SUPPORT_W-6, 3);
+    ctx.drawImage(support, sx, supportTop, PLATFORM_SUPPORT_W, supportH+2);
+  }
+}
+
+// Modules that draw their own actors get the first say.
+function drawEntity(en) {
+  if (en.kind==='inspector') { Inspectors.draw(en); return; }
+  if (en.letzi && Letzi.drawActor(en)) return;
+  if (en.limmat && Limmat.drawActor(en)) return;
+  if (Street.draw(en)) return;
+  if (en.kind==='bodyguard') { Claus.drawGuard(en); return; }
+  if (en.type==='enemy') drawEnemy(en);
+  else if (en.type==='pow') drawPow(en);
+  else if (en.type==='pickup') drawPickup(en);
+}
+
+function drawEnemy(en) {
+  const foot = Math.min(GROUND_BASE, en.y + en.h);
+  ctx.fillStyle = 'rgba(0,0,0,0.30)';
+  ctx.beginPath(); ctx.ellipse(en.x+en.w/2, foot-1, Math.max(8, en.w*0.35), 3, 0, 0, Math.PI*2); ctx.fill();
+  if (en.kind==='pusher') {
+    drawPusher(en);
+    return;
+  }
+  const frame = enemyFrame(en);
+  const img = Art.enemy(en.kind, frame);
+  const bob = (frame==='walk') ? ((Math.floor(en.walkPhase*2)%2) ? 1 : 0) : 0;
+  if (!en.alive) ctx.globalAlpha = clamp((en.deadT||0)/0.2, 0, 1);
+  // Enemy source art faces left; logical facing is movement/aim direction.
+  // Invert only at draw time so bullets and AI keep their world direction.
+  const hurtBlink = en.alive && en.hurtT>0 && (Math.floor(en.hurtT*100)%2===0);
+  if (!hurtBlink) {
+    const truck = en.kind==='truck';
+    drawSpriteOnFeet(img, en, -en.facing, truck ? 72 : 32, truck ? 40 : (en.kind==='turret' ? 28 : 36), -bob, truck ? 2 : 1);
+  }
+  ctx.globalAlpha = 1;
+  if (en.alive && en.shootFlash>0) drawEnemyMuzzle(en);
+}
+
+function enemyFrame(en) {
+  if (!en.alive) return 'die';
+  if (en.kind==='grunt' && Math.abs(en.vx||0)>0.05) return (Math.floor((en.walkPhase||0))%2) ? 'walk' : 'idle';
+  return 'idle';
+}
+
+function drawEnemyMuzzle(en) {
+  const mz = Art.vfx('muzzle');
+  const size = spriteSize(mz, 18, 14);
+  const mx = en.facing>0 ? en.x+en.w-2 : en.x-size.w+2;
+  drawImageFacing(mz, Math.round(mx), Math.round(en.y+9-size.h/2), en.facing, size.w, size.h);
+}
+
+// A prisoner of war: bobs while tied up, runs once freed.
+function drawPow(en) {
+  const img = Art.pow();
+  const bob = en.freed ? 0 : -Math.abs(Math.sin(en.bob)*2);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  const powFoot = Math.min(GROUND_BASE, en.y+en.h);
+  ctx.beginPath(); ctx.ellipse(en.x+en.w/2, powFoot-1, 8, 2.5, 0, 0, Math.PI*2); ctx.fill();
+  drawSpriteOnFeet(img, en, en.freed ? 1 : -1, 24, 36, bob);
+  if (en.freed) {
+    ctx.fillStyle = '#fde68a'; ctx.font = '8px monospace'; ctx.fillText('RUN', en.x, en.y-2);
+  }
+}
+
+const PICKUP_ART = {heavy:'prop_pickup_heavy', rocket:'prop_pickup_rocket', heal:'prop_pickup_heal', repair:'prop_pickup_heal'};
+const PICKUP_COLOR = {heavy:'#60a5fa', rocket:'#f87171', heal:'#4ade80', repair:'#4ade80'};
+function drawPickup(en) {
+  const y = en.y + Math.sin(en.bob)*2;
+  const big = en.kind==='grenade';
+  const ic = Art.asset(PICKUP_ART[en.kind] || 'prop_pickup_grenade', big ? 24 : 14, big ? 20 : 14);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(en.x+7, y+16, 7, 2.5, 0, 0, Math.PI*2); ctx.fill();
+  if (ic && ic.complete) {
+    const size = spriteSize(ic, big ? 24 : 14, big ? 20 : 14);
+    ctx.drawImage(ic, Math.round(en.x+en.w/2-size.w/2), Math.round(y+en.h/2-size.h/2), size.w, size.h);
+  } else {
+    drawPickupPlaceholder(en, y);
+  }
+}
+
+// Until the art has loaded: a coloured box with the pickup's initial.
+function drawPickupPlaceholder(en, y) {
+  ctx.fillStyle = PICKUP_COLOR[en.kind] || '#fbbf24'; ctx.fillRect(en.x, y, 14, 14);
+  ctx.strokeStyle = '#111'; ctx.strokeRect(en.x+0.5, y+0.5, 13, 13);
+  ctx.fillStyle = '#111'; ctx.font = '8px monospace';
+  ctx.fillText((en.kind[0]||'?').toUpperCase(), en.x+4, y+10);
+}
+
+function drawVehicle() {
+  const v = State.vehicle;
+  if (!v || !(v.alive || v.explodeT>0)) return;
+  const img = Art.vehicle(v.alive ? v.anim : 'explode');
+  if (!v.alive) ctx.globalAlpha = clamp(v.explodeT/0.45, 0.25, 1);
+  // Vehicle source art faces left, like enemy and boss atlas art.
+  const hurtBlink = v.alive && v.damageFlash>0 && Math.floor(v.damageFlash*42)%2===0;
+  if (!hurtBlink) drawSpriteOnFeet(img, v, -(v.facing||1), 80, 48);
+  ctx.globalAlpha = 1;
+  if (v.alive && v.shootFlash>0) drawVehicleMuzzle(v);
+  if (v.alive) drawVehicleHealth(v);
+}
+
+function drawVehicleMuzzle(v) {
+  const muzzle = Art.vfx('muzzle');
+  const size = spriteSize(muzzle, 18, 14);
+  const muzzlePos = vehicleMuzzlePosition(v);
+  const mx = v.facing>0 ? muzzlePos.x : muzzlePos.x-size.w;
+  drawImageFacing(muzzle, Math.round(mx), Math.round(muzzlePos.y-size.h/2), v.facing, size.w, size.h);
+}
+
+function drawVehicleHealth(v) {
+  const hpW = Math.min(52, v.w);
+  const hpX = Math.round(v.x+(v.w-hpW)/2);
+  ctx.fillStyle = '#000'; ctx.fillRect(hpX, v.y-6, hpW, 3);
+  ctx.fillStyle = '#4ade80'; ctx.fillRect(hpX, v.y-6, hpW*clamp(v.hp/v.maxHp, 0, 1), 3);
+}
+
+function drawBossLayer({insideClub, aftermath}) {
+  if (insideClub && !aftermath) Claus.drawBoss();
+  else if (State.boss && !State.boss.club) drawBoss(State.boss);
+}
+
+function drawBoss(b) {
+  const img = Art.boss(b.id, b.alive ? b.anim : 'defeat');
+  const dying = !b.alive && b.deathTimer!=null;
+  const deathRatio = dying ? clamp(b.deathTimer/(b.deathDuration||1.8), 0, 1) : 1;
+  if (dying) ctx.globalAlpha = Math.max(0.22, deathRatio);
+  else if (b.alive && b.hurtT>0 && Math.floor(b.hurtT*100)%2===0) ctx.globalAlpha = 0.46;
+  // Boss atlas art also faces left natively, like the infantry atlas.
+  const deathProgress = dying ? 1-deathRatio : 0;
+  const deathSettle = dying ? deathProgress*(b.id===0 ? 3 : b.id===1 ? 9 : 2) : 0;
+  drawSpriteOnFeet(img, b, -(b.facing||-1), b.id===2 ? 112 : 132, b.id===2 ? 88 : (b.id===1 ? 72 : 63), deathSettle);
+  ctx.globalAlpha = 1;
+  if (b.alive && b.attackT>0 && b.id<2) drawBossMuzzle(b);
+  if (b.alive) drawBossHealth(b);
+}
+
+function drawBossMuzzle(b) {
+  const muzzle = Art.vfx('muzzle');
+  const size = spriteSize(muzzle, 18, 14);
+  const muzzlePos = bossMuzzlePosition(b);
+  ctx.save();
+  ctx.translate(Math.round(muzzlePos.x), Math.round(muzzlePos.y));
+  ctx.rotate(muzzlePos.angle);
+  ctx.drawImage(muzzle, 0, -size.h/2, size.w, size.h);
+  ctx.restore();
+}
+
+function drawBossHealth(b) {
+  ctx.fillStyle = '#000'; ctx.fillRect(b.x, b.y-8, b.w, 4);
+  ctx.fillStyle = b.phase===2 ? '#fb923c' : '#f87171';
+  ctx.fillRect(b.x, b.y-8, b.w*clamp(b.hp/b.maxHp, 0, 1), 4);
+  ctx.fillStyle = '#fff'; ctx.font = '8px monospace'; ctx.fillText(`${b.name}  P${b.phase}`, b.x, b.y-10);
+}
+
+// Drops, the TOI-BOT and the hero. Returns the hero as drawn (the tour
+// walks a copy of them past the venues).
+function drawPlayerLayer({cam, offStreet}) {
+  if (!offStreet) Drops.draw();
+  ToiToi.draw();
+  const p = Venues.walker(State.player, cam);
+  const onScreen = p && !State.level.train?.fall && (State.mission!==0 || !Bus.hidden());
+  if (onScreen && !p.inVehicle && !p.riding && !p.hidden && !invulnerabilityBlink(p)) drawPlayer(p);
+  return p;
+}
+
+// In the arcade missions the hero flickers while invulnerable.
+function invulnerabilityBlink(p) {
+  return State.mission!==0 && p.invuln>0 && Math.floor(p.invuln*20)%2===0;
+}
+
+function drawPlayer(p) {
+  // Contact shadow, smaller the higher the hero is above the surface.
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  const shadowY = shadowSurfaceY(p);
+  const shadowScale = clamp(1-(shadowY-(p.y+p.h))/100, 0.35, 1);
+  ctx.beginPath(); ctx.ellipse(p.x+p.w/2, shadowY-1, 10*shadowScale, 3*shadowScale, 0, 0, Math.PI*2); ctx.fill();
+  if (State.mission===0) {
+    Night.aura(p);
+    if (!Limmat.drawRider(p)) Crew.drawPlayer(p);
+  } else {
+    const img = Art.hero(p.anim, p.facing);
+    drawSpriteOnFeet(img, p, p.facing, 32, 40, 0, heroPoseScale(p.anim));
+  }
+}
+
+// Modules that draw their own projectiles get the first say.
+function drawBullet(b, inLetzi) {
+  if (ToiToi.drawBullet(b) || (inLetzi && Letzi.drawBullet(b)) || Limmat.drawBullet(b)) return;
+  if (Street.drawBullet(b)) return;
+  if (b.kind==='rocket') drawRocket(b);
+  else if (b.kind==='grenade') drawGrenade(b);
+  else if (b.kind==='bomb') drawBomb(b);
+  else drawRound(b);
+}
+
+function drawRocket(b) {
+  ctx.fillStyle = '#f97316'; ctx.fillRect(b.x, b.y, 7, 4);
+  ctx.fillStyle = '#fde68a'; ctx.fillRect(b.x-2, b.y+1, 3, 2);
+}
+
+function drawGrenade(b) {
+  ctx.fillStyle = '#17210f'; ctx.beginPath(); ctx.arc(b.x+2, b.y+2, 3.5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#5f7a32'; ctx.beginPath(); ctx.arc(b.x+2, b.y+2, 2.5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#9bb85a'; ctx.fillRect(b.x+1, b.y, 2, 1);
+  ctx.fillStyle = '#9ca3af'; ctx.fillRect(b.x+3, b.y-2, 2, 2);
+  ctx.fillStyle = '#d6a93a'; ctx.fillRect(b.x+5, b.y-2, 2, 1);
+}
+
+// A falling bomb, with a blinking ring where it will land.
+function drawBomb(b) {
+  ctx.strokeStyle = Math.floor(State.runTime*10)%2 ? '#ef4444' : '#fca5a5';
+  ctx.beginPath(); ctx.ellipse(b.x+3, GROUND_BASE-2, 10, 3, 0, 0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle = '#1f2937'; ctx.fillRect(b.x+1, b.y, 4, 6);
+  ctx.fillStyle = '#64748b'; ctx.fillRect(b.x, b.y+2, 6, 4);
+  ctx.fillStyle = '#ef4444'; ctx.fillRect(b.x+2, b.y+6, 2, 2);
+}
+
+function drawRound(b) {
+  const art = Art.bullet();
+  if (b.vx < 0) drawImageFacing(art, b.x, b.y, -1, 8, 4);
+  else ctx.drawImage(art, b.x, b.y, 8, 4);
+  if (b.kind==='heavy') { ctx.fillStyle = 'rgba(147,197,253,0.7)'; ctx.fillRect(b.x-2, b.y, 3, 2); }
+}
+
+// Score pops and other floating text, with a drop shadow.
+function drawFloats() {
+  for (const f of State.floats) {
+    ctx.globalAlpha = clamp(f.t, 0, 1);
+    ctx.font = 'bold 9px monospace';
+    ctx.fillStyle = '#100a20'; ctx.fillText(f.text, f.x+1, f.y+1);
+    ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawSceneForeground({cam, onTrain, inLetzi, inLimmat}) {
+  if (onTrain) { ctx.save(); ctx.translate(cam, 0); Train.foreground(); ctx.restore(); }
+  if (inLetzi) Letzi.foreground();
+  if (inLimmat) { ctx.save(); ctx.translate(cam, 0); Limmat.foreground(); ctx.restore(); }
+}
+
+function drawDebugHitboxes(p) {
+  ctx.strokeStyle = '#0f0';
+  if (p) ctx.strokeRect(p.x, p.y, p.w, p.h);
+  State.entities.forEach(e => ctx.strokeRect(e.x, e.y, e.w, e.h));
+  if (State.boss) ctx.strokeRect(State.boss.x, State.boss.y, State.boss.w, State.boss.h);
 }
 
 function drawHUD() {
@@ -3902,6 +4026,7 @@ function drawHUD() {
     Crew.hud();
     if(Train.active()) { Night.hud(); ToiToi.hud(); Train.hud(); return; }
     if(Letzi.active()) { Night.hud(); ToiToi.hud(); Letzi.hud(); return; }
+    if(Limmat.active()) { Night.hud(); ToiToi.hud(); Limmat.hud(); return; }
     Venues.hud();
     Street.hud();
     Night.hud();
@@ -4598,6 +4723,7 @@ function render() {
       mode==='OPTIONS' ? '↑ ↓ Select · ← → Adjust · Enter Confirm · T Jukebox · M Mute · Esc Back' :
       mode==='PLAY' && ToiToi.riding() ? 'TOI-BOT: ← → Walk · X Jump · Z Vulcan · C Flush bomb · ↓ Squat · ↓+X Eject · Esc Pause' :
       mode==='PLAY' && Letzi.active() ? '← → Move · X Double jump · ↓ Duck · Z/J Attack · C/L Special · ↑ Enter Toi-Toi · Esc Pause · M Mute' :
+      mode==='PLAY' && Limmat.active() ? '← → Steer · X Double jump · ↓ Duck · Z/J Attack · C/L Special · ↑ Enter Toi-Toi · Esc Pause · M Mute' :
       mode==='PLAY' && Train.active() ? '← → Move · X/K/Space Double jump · ↓ Duck · Z/J Attack · C/L Special · Esc Pause · M Mute' :
       mode==='BRIEF' && State.mission===0 ? 'Press Enter or Z to start · Esc Back' : defaultControlsHelp;
     if (controlsHelp.textContent !== copy) controlsHelp.textContent = copy;
@@ -4784,11 +4910,12 @@ const RUSTED_CANNON_API = {
       powRescued: State.powRescued,
       kills: State.kills,
       camX: State.camX,
-      route: State.level?.route && !Train.active() && !Letzi.active() ? Street.status() : null,
+      route: State.level?.route && !Train.active() && !Letzi.active() && !Limmat.active() ? Street.status() : null,
       letzi: Letzi.status(),
+      limmat: Limmat.status(),
       train: Train.status(), attack: Drops.level(),
       night: State.level?.route ? Night.status() : null,
-      events: State.level?.route && !Train.active() && !Letzi.active() ? StreetEvents.status() : null,
+      events: State.level?.route && !Train.active() && !Letzi.active() && !Limmat.active() ? StreetEvents.status() : null,
       renderScale: State.renderScale || 1,
       player: State.player ? {
         x: State.player.x, y: State.player.y, hp: State.player.hp,
@@ -4908,6 +5035,10 @@ function bootLoop(){
       const hero=Number(q.get('hero'));
       if (Number.isInteger(hero) && hero>=1 && hero<=4) State.heroIndex=hero-1;
       Letzi.start(true,q.get('part'));
+    } else if (q.get('stop')==='limmat') {
+      const hero=Number(q.get('hero'));
+      if (Number.isInteger(hero) && hero>=1 && hero<=4) State.heroIndex=hero-1;
+      Limmat.start(true,q.get('part'));
     } else if (stop>=0 || between || q.get('tour')==='1') {
       const hero=Number(q.get('hero'));
       if (Number.isInteger(hero) && hero>=1 && hero<=4) State.heroIndex=hero-1;

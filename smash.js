@@ -52,7 +52,7 @@ const Smash = (() => {
   const progress=page=>previewing() ? 1 : (current().timers[page] || 0);
   const inRoom=(page,inside)=>inside ? page===12 : page!==12;
   const onScreen=(p,cam)=>p.x+p.w>cam && p.x<cam+W;
-  const hittable=p=>!State.level.train && !State.level.letzi && p.hp>0 && inRoom(p.page,Claus.active()) && onScreen(p,State.camX);
+  const hittable=p=>!State.level.train && !State.level.letzi && !State.level.limmat && p.hp>0 && inRoom(p.page,Claus.active()) && onScreen(p,State.camX);
 
   // Big coloured fragments bounce on the kerb. Each object throws a few
   // unique pieces too, such as letters, vinyl, petals or soap bubbles.
