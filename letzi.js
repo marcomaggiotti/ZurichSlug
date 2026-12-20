@@ -6,11 +6,13 @@
 // Südkurve itself: the fans form a giant centipede in the Letzigrund.
 const Letzi=(()=>{
   const street=LetziScape.length;
+  // Tram 2 waits right of the shelter at the end of the street.
+  const tramX=street-215;
   // One Migros (Lochergut), the bike gang at the ramen bar, one Coop.
   const arenas=[
     {cam:250, waves:[0,2,0,0,2], cap:2, label:'MIGROS', line:'Migros Lochergut: Rabatt uf d Fresse!'},
     {cam:820, waves:[3,3,3,3,3], cap:2, label:'NEO-ZÜRI', line:'Neo-Züri Bike Gang! Achtung, Töff!', kebab:true},
-    {cam:1490, waves:[1,2,1,0,1,2], cap:3, label:'COOP', line:'Coop: Mir händ no Platz im Kühlregal.'}
+    {cam:1414, waves:[1,2,1,0,1,2], cap:3, label:'COOP', line:'Coop: Mir händ no Platz im Kühlregal.'}
   ];
   // The tram fills up with ZFC fans the closer it gets to the stadium.
   const wagons=[[0,1,4],[2,4,1,3],[4,1,0,4,2]];
@@ -301,7 +303,7 @@ const Letzi=(()=>{
         AudioFX.alarm();
       }
       // The tram waits at the stop: board it at the end of the street.
-      if(s.arena===arenas.length-1 && mid(p)>2262 && !s.wipe) {
+      if(s.arena===arenas.length-1 && mid(p)>tramX+62 && !s.wipe) {
         if(ToiToi.riding()) caption('S TOI-BOT passt nöd is Tram!', 'VBZ', 1.6);
         go(s,'tram');
       }
@@ -317,10 +319,26 @@ const Letzi=(()=>{
       p.grenadeCd=0;
       addScore(500);
       if(a.kebab) Street.spawn({kind:'kebab',x:a.cam+W*.6,y:GROUND_BASE-20});
-      caption(s.arena===arenas.length-1?'Albisriederplatz: Tram 2 wartet! Ab zum Letzigrund!':'Feierabend! Weiter!', 'BADENERSTRASSE',1.8);
+      if(a.label==='COOP') s.wreck={t:0,next:0};
+      caption(s.arena===arenas.length-1?'Ups, de Coop brännt! Ab is Tram 2 zum Letzigrund!':'Feierabend! Weiter!', 'BADENERSTRASSE',1.8);
       Night.finisher(p);
     }
   }
+  // The Coop goes up: a chain of blasts along the facade, a white flash,
+  // and the burning picture fades in over the intact store.
+  const blasts=[[0,1450,140,1.1],[.1,1700,150,1.2],[.2,1560,92,1.4],[.3,1800,118,1.1],
+    [.42,1400,64,1],[.55,1650,44,1.3],[.7,1770,160,.9],[.85,1520,30,1]];
+  function wreckStep(s,dt) {
+    const w=s.wreck;
+    w.t+=dt;
+    while(w.next<blasts.length && w.t>=blasts[w.next][0]) {
+      const [,x,y,size]=blasts[w.next++];
+      ToiToi.boom(x,y+12,size*1.3);
+      if(w.next%2) AudioFX.explode(size);
+      State.shake=Math.max(State.shake,5);
+    }
+  }
+  const wreckAlpha=s=>s.wreck ? clamp((s.wreck.t-.32)/.3,0,1) : 0;
   function tramStep(s,dt) {
     const tram=s.tram, p=State.player;
     tram.speed=s.wagonsCleared>=3 ? Math.max(0,tram.speed-90*dt) : Math.min(230,tram.speed+60*dt);
@@ -404,7 +422,7 @@ const Letzi=(()=>{
       if(s.leg>=2.4) finish();
       return false;
     }
-    if(s.phase==='street') streetStep(s,dt);
+    if(s.phase==='street') {streetStep(s,dt);if(s.wreck) wreckStep(s,dt);}
     else if(s.phase==='tram') tramStep(s,dt);
     else if(s.phase==='stadium') {
       Kurve.tick(dt);
@@ -480,10 +498,10 @@ const Letzi=(()=>{
   function draw(cam) {
     const s=state();
     if(s.phase==='street') {
-      LetziScape.drawStreet(cam,s.t);
+      LetziScape.drawStreet(cam,s.t,wreckAlpha(s));
       ctx.save();ctx.translate(-cam,0);
-      const doors=clamp((State.player?.x-2150)/60,0,1);
-      LetziScape.tramSide(2200,GROUND_BASE+2,190,doors);
+      const doors=clamp((State.player?.x-(tramX-50))/60,0,1);
+      LetziScape.tramSide(tramX,GROUND_BASE+2,190,doors);
       drawBikes();
       ctx.restore();
     } else if(s.phase==='tram') {
@@ -682,6 +700,9 @@ const Letzi=(()=>{
     const s=state();
     if(!s) return;
     if(s.phase==='stadium') Kurve.foreground();
+    // The flash of the Coop going up.
+    const f=s.wreck && s.phase==='street' ? 1-Math.abs(s.wreck.t-.34)/.22 : 0;
+    if(f>0) {ctx.fillStyle='rgba(255,236,200,'+(f*.8).toFixed(3)+')';ctx.fillRect(0,0,W,H);}
   }
   function hud() {
     const s=state();
@@ -721,7 +742,7 @@ const Letzi=(()=>{
   }
   function status() {
     const s=state();
-    return s ? {spawned:s.spawned||0,phase:s.phase,arena:s.arena,locked:s.lock!=null,cleared:s.cleared,wagon:s.wagon,
+    return s ? {spawned:s.spawned||0,phase:s.phase,arena:s.arena,locked:s.lock!=null,cleared:s.cleared,wagon:s.wagon,wrecked:!!s.wreck,
       wagonsCleared:s.wagonsCleared,staff:staff().length,finished:s.finished,
       boss:s.phase==='stadium'?Kurve.status():null,toitoi:ToiToi.status()} : null;
   }

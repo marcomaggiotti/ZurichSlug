@@ -215,6 +215,7 @@ mock.playLetzi = (render=false, opts={}) => {
     const near=foes.slice().sort((a,b)=>Math.abs(mid(a)-x)-Math.abs(mid(b)-x))[0];
     const face=t=>{const dx=t-x; if(Math.sign(dx)&&p.facing!==Math.sign(dx)) press(dx>0?'d':'a');};
     if(s.toitoi?.riding) seen.robot=true;
+    if(s.wrecked) seen.wrecked=true;
     if(s.phase==='street' && !s.locked) {
       const booth=State.level.toitoi?.booths?.[0];
       if(ride && booth && booth.state==='idle' && !p.riding && Math.abs(x-booth.x)<9 && p.onGround) press('arrowup');
@@ -278,6 +279,7 @@ mock.playLetzi = (render=false, opts={}) => {
   assert(Train.active(),'Train after Letzigrund');
   assert(seen.formed && seen.crash && seen.hammer && seen.sweep,'Kurve patterns '+JSON.stringify(seen));
   assert(!ride || seen.robot,'Rode the Toi-Toi');
+  assert(seen.wrecked,'The Coop goes up after its fight');
   assert.equal(State.missionStats.wagons,3);
   assert(State.missionStats.staff>=27,'Staff '+State.missionStats.staff);
   assert.equal(State.missionStats.kurve,1);

@@ -83,7 +83,7 @@ After Klaus, the friends walk west along the Badenerstrasse, from the Zypressens
 | --- | --- |
 | Migros Lochergut | The first fight locks the screen in front of the Migros under the Lochergut slab. **GO →** appears when the street is clear, and the camera never scrolls back. Migros staff, men and women in the orange work jacket or the grey Migros jacket, throw eggs high (**DUCK!**) or roll melons low (**JUMP!**), or lob a crate at a marked spot on **MOVE!** Anyone you crowd gives you a slap on **!** |
 | Neo-Züri bike gang | In front of the ramen and manga shops, bikers in red leather come in on long red bikes. A headlight flares at the edge of the screen with **JUMP!**, then the bike tears across the street low. Jump it. The rider power-slides to a stop, parks and fights on foot with a pipe swung at head height: duck on **DUCK!** |
-| Coop | The last fight is outside the Coop. Coop staff, in the black Coop vest or hoodie, charge with a shopping trolley on **JUMP!**, throw, or lob crates. Then the tram waits at Albisriederplatz. |
+| Coop | The last fight is outside the Coop. Coop staff, in the black Coop vest or hoodie, charge with a shopping trolley on **JUMP!**, throw, or lob crates. Win it and the store goes up in a chain of explosions and keeps burning. Then walk on past the underpass to the tram 2 shelter at Albisriederplatz. |
 | Tram 2 | Walk in and fight through three wagons while the Badenerstrasse rushes past the windows and street lamps sweep through the cabin. Coop and Migros staff, a biker and ZFC fans on their way to the match arrive from the far gangway and the middle doors. Fans swing a haymaker at head height: duck on **DUCK!** Each cleared wagon restores one HP and readies the special. Then walk through the open gangway on the right. |
 | Letzigrund | A night match under the floodlights: the stands jump in waves, the Südkurve waves its flags and burns blue flares, and photographers crouch along the track. The capo stands in front of his ZFC fans. He gives the signal and lands where the head will be, and a steel lion head forms around him. One by one, the fans leap after him, curl into glossy blue and white shells on gold jointed legs and lock on behind him. Together they form **Die Kurve**, a giant centipede with a sledgehammer arm and a sickle arm, with the capo riding its head. |
 
@@ -98,11 +98,11 @@ A blue Toi-Toi waits in every level: two on the Langstrasse, one at the building
 | ← → | Walk |
 | X | Jump. A heavy landing rattles nearby enemies, and landing on someone stomps them. |
 | Z | Twin vulcan |
-| C | Flush bomb with a blast radius |
+| C | Feldschlösschen can: it leaves the gun slowly, picks up speed, catches fire and explodes on the first thing it hits |
 | ↓ | Squat under high attacks |
 | ↓ + X | Eject. Walk back and press ↑ to climb in again. |
 
-The robot has its own health bar and absorbs every hit. When it is wrecked, you pop out unhurt with a moment of invulnerability. On the train it can jump from roof to roof like the friends. A fall costs robot health instead of yours. The robot does not fit in the tram, so it stays parked at the stop, and it stays behind whenever you move on to the next level.
+The robot has its own health bar and absorbs every hit, about eight on Normal. Its vulcan never runs dry but hits a little softer than the pistol, and the beer can takes almost three seconds to refill. When it is wrecked, you pop out unhurt with a moment of invulnerability. On the train it can jump from roof to roof like the friends. A fall costs robot health instead of yours. The robot does not fit in the tram, so it stays parked at the stop, and it stays behind whenever you move on to the next level.
 
 ## Final level · Zürich HB to Schlieren
 
@@ -181,6 +181,8 @@ The game includes the finished audio clips. Rebuilding voice effects with the op
 - `letzi.js` runs level 2: the Badenerstrasse fights, the bike gang, tram 2 and the Letzigrund arena, plus the Coop and Migros staff.
 - `letziscape.js` paints the Badenerstrasse, the tram interior and the stadium.
 - `tools/make-badener-cast.py` re-tailors the street thugs into the bikers (`assets/badener.png`).
+- `tools/make-badener-art.py` builds the end of the Badenerstrasse from the hand-drawn street art: houses, the Coop (`assets/badener-street.png`), the burning Coop (`assets/coop-wrecked.png`), the underpass and the tram 2 shelter.
+- `tools/cut-beercan.py` cuts the TOI-BOT's beer can and its explosion into `assets/beercan.png`.
 - `tools/cut-shoppers.py` cuts the hand-drawn Coop, Migros and ZFC character sheet into `assets/shoppers.png` and prints the frame table used in `cast.js`.
 - `kurve.js` forms and animates Die Kurve, the fan centipede boss.
 - `mecha.js` draws the pixel-art parts of the TOI-BOT and Die Kurve from `assets/mecha.png`. `tools/make-mecha-art.py` (with `tools/pixelkit.py`) paints that atlas: run `python3 tools/make-mecha-art.py` and paste the printed table into `mecha.js`.

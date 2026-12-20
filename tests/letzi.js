@@ -37,8 +37,18 @@
   const shots=State.bullets.length;
   press('z');step(10);release('z');
   assert(State.bullets.length>shots,'Vulcan fires');
+  // C: a beer can that speeds up and explodes on the first enemy it meets.
+  const foe=Letzi.spawn(q.x+110,-1,0);
+  foe.action='walk';foe.cool=99;
   tap('c');
-  assert(State.bullets.some(b=>b.kind==='flush'),'Flush bomb');
+  const can=State.bullets.find(b=>b.kind==='beer');
+  assert(can,'Beer can');
+  const v0=Math.abs(can.vx);
+  let boom=false;
+  for(let i=0;i<60 && !boom;i++) {step();boom=State.particles.some(pt=>pt.sprite==='beerboom');}
+  assert(Math.abs(can.vx)>v0*1.5,'The can picks up speed');
+  assert(boom && foe.hp<foe.maxHp,'The can explodes on the enemy');
+  State.entities=State.entities.filter(e=>e!==foe);
   const hp=q.hp, rhp=t.robot.hp;
   damagePlayer(1);
   assert.equal(q.hp,hp,'Robot soaks the hit');
@@ -122,6 +132,15 @@
     for(let i=0;i<240;i++) {step();if(Train.status().coach>=1)break;if(t.onGround && mid(t)>110) {press('x');step();release('x');}}
     release('d');
     assert(Train.status().coach>=1,'The robot jumps onto the train');
+    // Its vulcan fires on the train too: shots fly off and expire.
+    State.bullets=[];
+    press('z');step(3);release('z');
+    assert(State.bullets.length>0,'The robot fires on the train');
+    const shot=State.bullets[0], x0=shot.x;
+    step(4);
+    assert(Math.abs(shot.x-x0)>15,'Robot shots fly on the train');
+    step(70);
+    assert.equal(State.bullets.length,0,'Robot shots expire on the train');
   }
   // Level select: the title menu can start the night at level 2 or 3.
   {

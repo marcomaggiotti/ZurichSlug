@@ -1,7 +1,7 @@
 // A blue portable toilet that turns into a walking battle robot. Step up to
 // it, press ↑ and the booth shakes, then rises on two long legs: shoulder
 // pylons swing up, a horned head pops out of the roof and a twin vulcan arm
-// folds down. Arcade super-vehicle rules: it has its own health bar and soaks
+// folds down. C fires a Feldschlösschen can that catches fire and explodes. Arcade super-vehicle rules: it has its own health bar and soaks
 // up every hit; ↓ + X ejects; wreck it and the hero pops out unhurt.
 // Booths stand in every level. Movement goes through moveActor, so the robot
 // walks the Langstrasse, the Badenerstrasse and the train's carriage roofs.
@@ -14,6 +14,23 @@ const ToiToi=(()=>{
   const riding=()=>!!(robot()?.mounted && robot().alive);
   const mid=e=>e.x+e.w/2;
   const upTap=()=>tapped('arrowup')||tapped('w');
+
+  // The beer can and its explosion, cut from the drawn sheet by
+  // tools/cut-beercan.py: [x, y, w, h, anchor x, anchor y] at 3 px per unit.
+  const canArt=new Image();
+  canArt.src='assets/beercan.png';
+  const CAN=[[0,0,56,35,27.0,15.5],[58,0,68,35,40.1,17.3],[128,0,89,39,57.9,17.4],[219,0,126,68,83.4,31.2],[347,0,135,76,86.0,35.1]];
+  const BOOM=[[0,78,41,39,20.7,7.2],[43,78,79,77,39.3,30.6],[124,78,112,102,56.1,51.0],[238,78,171,123,85.5,69.6],[411,78,235,151,117.3,94.8],[648,78,203,143,101.4,87.0],[853,78,188,99,93.9,44.4]];
+  function canSprite(f,x,y,dir=1,rot=0,size=1) {
+    if (!canArt.complete || !canArt.naturalWidth) return false;
+    const [sx,sy,w,h,ax,ay]=f;
+    ctx.save();
+    ctx.imageSmoothingEnabled=true;
+    ctx.translate(x,y);ctx.scale(dir,1);ctx.rotate(rot);ctx.scale(size/3,size/3);
+    ctx.drawImage(canArt,sx,sy,w,h,-ax,-ay,w,h);
+    ctx.restore();
+    return true;
+  }
 
   // Where each level keeps the booths.
   const spots={street:[430,2830],letzi:[140],stadium:[22],train:[44]};
@@ -102,7 +119,8 @@ const ToiToi=(()=>{
   function build(b,p) {
     const s=state();
     const cfg=difficultyConfig();
-    const hp=Math.round(14*(cfg.playerHp>=9?1.25:cfg.playerHp<=6?.85:1));
+    // Eight hits of armour on normal: a shield, not a free pass.
+    const hp=Math.round(8*(cfg.playerHp>=9?1.25:cfg.playerHp<=6?.85:1));
     s.robot={robot:true,x:b.x-wide/2,y:GROUND_BASE-tall,w:wide,h:tall,hp,maxHp:hp,alive:true,mounted:false,
       facing:p.facing||1,vx:0,vy:0,onGround:true,shootCd:0,blastCd:0,flash:0,hurt:0,t:0,walk:0,
       squat:0,unfold:1,stompCd:0,ramCd:0,explodeT:0,barrel:0,lean:0,boot:0};
@@ -193,7 +211,7 @@ const ToiToi=(()=>{
       burst(mid(p),p.y+p.h-2,10,'#cfd8ec');
       for (const en of State.entities) {
         if (!en.alive || en.type!=='enemy' || en.boss) continue;
-        if (Math.abs(mid(en)-mid(p))<32 && en.y+en.h>p.y+p.h-6) damageEnemy(en,2.5,mid(p));
+        if (Math.abs(mid(en)-mid(p))<26 && en.y+en.h>p.y+p.h-6) damageEnemy(en,1.2,mid(p));
       }
     }
     // Stomp anyone the robot lands on.
@@ -201,7 +219,7 @@ const ToiToi=(()=>{
       for (const en of State.entities) {
         if (!en.alive || en.type!=='enemy') continue;
         const feet={x:p.x+3,y:p.y+p.h-4,w:p.w-6,h:6};
-        if (aabb(feet,en)) {damageEnemy(en,3,mid(p));p.vy=-2.6;r.stompCd=.25;AudioFX.dent();break;}
+        if (aabb(feet,en)) {damageEnemy(en,2,mid(p));p.vy=-2.6;r.stompCd=.45;AudioFX.dent();break;}
       }
     }
     follow(r,p);
@@ -210,26 +228,29 @@ const ToiToi=(()=>{
     // Twin vulcan on the front arm. Low when squatting, so a crouching
     // robot still hits kneeling cashiers and shopping trolleys.
     if ((shootHeld()||shootTap()) && r.shootCd<=0) {
-      r.shootCd=.085;r.flash=.06;r.barrel=(r.barrel+1)%2;
+      // About 5.4 damage a second: a little under the pistol, but endless.
+      r.shootCd=.13;r.flash=.06;r.barrel=(r.barrel+1)%2;
       const y=r.y+(r.squat>.5?22:27)+r.barrel*3;
       const x=r.facing>0?r.x+r.w+12:r.x-16;
-      fireBullet({x,y,vx:6.2*r.facing,vy:(r.barrel?.12:-.12),dmg:.8,from:'player',kind:'heavy',w:6,h:3,life:.9});
+      fireBullet({x,y,vx:6.2*r.facing,vy:(r.barrel?.12:-.12),dmg:.7,from:'player',kind:'heavy',w:6,h:3,life:.9});
       State.particles.push({x,y:y+1,vx:.4*r.facing,vy:0,t:.06,col:'#fff',s:8,sprite:'muzzle'});
       if (r.barrel) AudioFX.heavy();
     }
-    // C: the flush cannon on the back pylon lobs a blue chemical bomb.
+    // C: a Feldschlösschen can out of the gun arm. It leaves slowly, picks
+    // up speed, catches fire and blows up on whatever it hits.
     if (grenadeTap() && r.blastCd<=0) {
-      r.blastCd=1.6;
-      fireBullet({x:mid(r)-r.facing*4,y:r.y+2,vx:2.9*r.facing,vy:-2.8,dmg:6,from:'player',kind:'flush',
-        w:8,h:8,gravity:true,gravityAmount:.13,life:2.4,radius:36});
+      r.blastCd=2.8;r.flash=.1;
+      const y=r.y+(r.squat>.5?20:25);
+      const x=r.facing>0?r.x+r.w+8:r.x-18;
+      fireBullet({x,y,vx:2.2*r.facing,dmg:4,from:'player',kind:'beer',w:10,h:7,life:1.8,radius:30,accel:.32,max:7.2});
       AudioFX.grenade();
-      floatText(mid(r)-14,r.y-12,'FLUSH!',light);
+      floatText(mid(r)-14,r.y-12,'PROST!',light);
     }
     // Ramming deals light damage and shoves the target away.
     if (r.ramCd<=0 && Math.abs(speed)>.2) {
       for (const en of State.entities) {
         if (!en.alive || en.type!=='enemy' || en.boss) continue;
-        if (aabb(r,en)) {damageEnemy(en,1,mid(r));Night.launch(en,r.facing,240);r.ramCd=.35;break;}
+        if (aabb(r,en)) {damageEnemy(en,.5,mid(r));Night.launch(en,r.facing,200);r.ramCd=.8;break;}
       }
     }
   }
@@ -578,12 +599,31 @@ const ToiToi=(()=>{
       ctx.fillText('↑ RIDE',mid(r),y+8);ctx.textAlign='left';
     }
   }
+  // The can in flight: plain, streaking, then on fire with sparks.
   function drawBullet(b) {
-    if (b.kind!=='flush') return false;
-    ctx.fillStyle=ink;ctx.beginPath();ctx.arc(b.x+4,b.y+4,4.6,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#2a9bff';ctx.beginPath();ctx.arc(b.x+4,b.y+4,3.6,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#bfe7ff';ctx.fillRect(b.x+2,b.y+2,2,1.5);
-    State.particles.push({x:b.x+4,y:b.y+4,vx:-b.vx*.1,vy:.2,t:.25,col:'#59b8ff',s:1.5});
+    if (b.kind!=='beer') return false;
+    const age=b.age||0, dir=Math.sign(b.vx)||1;
+    const i=age<.06?0:age<.13?1:age<.2?2:3+Math.floor(age*16)%2;
+    const x=b.x+b.w/2, y=b.y+b.h/2;
+    if (!canSprite(CAN[i],x,y,dir,.22+Math.sin(age*30)*.04)) {
+      rect(b.x,b.y,b.w,b.h,ink);rect(b.x+1,b.y+1,b.w-2,b.h-2,'#3a5aa8');rect(b.x+3,b.y+2,b.w-6,b.h-4,'#f0e2c0');
+    }
+    return true;
+  }
+  // The blast, frame by frame from the first spark to the last smoke.
+  function canBlast(x,y,b) {
+    explodeAt(x,y,b.radius||30,b.dmg,'player',true);
+    boom(x,y);
+  }
+  // The drawn explosion on its own, at any size (the Coop going up uses it too).
+  function boom(x,y,size=1) {
+    State.particles.push({x,y,vx:0,vy:0,t:.72,life:.72,s:size,gravity:0,sprite:'beerboom',col:orange});
+  }
+  function drawBoom(pt,ratio) {
+    const f=Math.min(6,Math.floor((1-ratio)*7));
+    ctx.globalAlpha=Math.min(1,ratio*3.5);
+    if (!canSprite(BOOM[f],pt.x,pt.y,1,0,pt.s||1)) {ctx.fillStyle=orange;ctx.fillRect(pt.x-4,pt.y-4,8,8);}
+    ctx.globalAlpha=1;
     return true;
   }
   // The robot's health in the HUD, in every level.
@@ -602,6 +642,6 @@ const ToiToi=(()=>{
     return s ? {booths:s.booths.map(b=>b.state),used:s.used,riding:riding(),
       robot:r?{hp:r.hp,maxHp:r.maxHp,alive:r.alive,mounted:r.mounted,x:r.x,h:r.h}:null} : null;
   }
-  return {setup,clear,drive,absorb,respawn,park,draw,drawBullet,hud,riding,robot,status,near,spots,
+  return {setup,clear,drive,absorb,respawn,park,draw,drawBullet,canBlast,drawBoom,boom,hud,riding,robot,status,near,spots,
     hidden:()=>!!State.player?.hidden};
 })();

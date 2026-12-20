@@ -48,23 +48,28 @@ const LetziScape=(()=>{
 
   // -- Street ------------------------------------------------------------
   // Badenerstrasse at night, walking west from the Zypressenstrasse corner:
-  // the Lochergut slab with its Migros, old tenements, the ramen bar where
-  // the bike gang hangs out, the Coop, and the tram stop at Albisriederplatz.
+  // the Lochergut slab with its Migros, old tenements and the ramen bar where
+  // the bike gang hangs out are painted here. From x=ART_X on the street is
+  // hand-drawn art (tools/make-badener-art.py): houses, the Coop, the
+  // underpass and the tram 2 shelter. When the Coop fight is won the store
+  // goes up in flames and the burning picture takes its place.
   // Lit like the Langstrasse: warm windows, neon, a wet mirror of a road.
   let street=null;
-  const STREET=2400, CHUNK=480, KERB=172, FLOOR=176;
+  const STREET=2960, CHUNK=480, KERB=172, FLOOR=176;
+  const ART_X=1100;
+  const load=src=>{const i=new Image();i.src=src;return i;};
+  const streetArt=load('assets/badener-street.png'), wreckArt=load('assets/coop-wrecked.png');
+  const ready=i=>i.complete && i.naturalWidth>0;
+  // Where the burning Coop goes, and the flames in it (x, y, size).
+  const WRECK=[1344.8, -0.32, 520.5, 174.0];
+  const FIRES=[[1403.2,79.7,10.0],[1420.6,135.2,7.6],[1463.5,33.1,6.7],[1496.4,158.5,7.8],[1518.0,139.1,19.4],[1525.8,163.5,14.2],[1559.3,132.8,7.0],[1592.0,127.4,6.5],[1601.6,129.1,6.7],[1627.9,157.9,19.0],[1636.2,111.0,7.4],[1641.9,126.7,5.0],[1698.3,145.2,8.0],[1768.6,28.9,24.4],[1772.3,128.2,6.8],[1790.4,129.7,10.0],[1816.5,78.3,12.4],[1817.9,170.5,6.1]];
   const plan=[
     {kind:'corner',x:0,w:200},
     {kind:'lochergut',x:200,w:400},
     {kind:'tenement',x:600,w:122,shop:'bar',color:'#b77c56',floors:4},
     {kind:'tenement',x:722,w:116,shop:'laundry',color:'#7f9483',floors:5},
     {kind:'ramen',x:838,w:262},
-    {kind:'tenement',x:1100,w:128,shop:'tattoo',color:'#a8695e',floors:4},
-    {kind:'tenement',x:1228,w:142,shop:'kebab',color:'#c9a46e',floors:5},
-    {kind:'tenement',x:1370,w:120,shop:'kiosk',color:'#8f7f9c',floors:4},
-    {kind:'coop',x:1490,w:330},
-    {kind:'tenement',x:1820,w:122,shop:'pharmacy',color:'#8d9cae',floors:5},
-    {kind:'square',x:1942,w:458}
+    {kind:'art',x:ART_X,w:STREET-ART_X}
   ];
   // Neon and lit shopfronts, remembered while painting for the road mirror.
   let neon=[];
@@ -316,41 +321,6 @@ const LetziScape=(()=>{
       lightPool(lx,ly,26,'#ff4a2a','55');
     }
   }
-  function coop(b) {
-    seeded(33);
-    const {x,w}=b;
-    // A sixties block: ribbon windows over a bright Coop.
-    plaster(x,6,w,114,'#5a5e6e');
-    r(x,6,w,114,fade(6,120,'#0a0820bb','#0a082044'));
-    for(let y=14;y<108;y+=18) {
-      r(x+6,y,w-12,11,'#151a2e');
-      for(let i=x+8;i<x+w-12;i+=13) {
-        const on=rnd(5)>1;
-        r(i,y+1,11,9,on?fade(y,y+10,'#fff4d6','#ffc878'):'#1d2440');
-        if(on && rnd(3)===0) r(i,y+1,11,9,'#9fc8ff55');
-      }
-      r(x+4,y+11,w-8,2,'#8a8e9e');r(x+4,y+13,w-8,.8,'#00000066');
-    }
-    r(x,4,w,3,'#3a3e4e');
-    // The Coop: white fascia, orange wordmark, a wall of light.
-    r(x,118,w,54,'#f4f2ee');
-    r(x,118,w,17,'#ffffff');
-    sign('coop',x+w/2-20,133,16,'#ff6600','#ff8a2a');
-    r(x+w/2+16,123,26,8,'#ff6600');text('Supermarkt',x+w/2+29,129,4.6,'#fff','center');
-    neon.push({x:x+w/2,w:w*.7,c:'#ff7a1a'});
-    const top=137;
-    r(x+6,top,w-44,33,fade(top,top+33,'#fffdf6','#ffe9c8'));
-    for(let s=top+8;s<top+31;s+=8) {
-      r(x+8,s,w-48,1.2,'#a89a8a');
-      for(let k=x+10;k<x+w-40;k+=2+rnd(3)) r(k,s-4-rnd(2),1.6,4+rnd(2),pick(['#ff6a13','#2b9f4a','#d43a3a','#3a6bd6','#f2f2f2','#e8d24a']));
-    }
-    for(let k=0;k<5;k++) {const cx=x+180+k*16;r(cx,top+24,12,8,'#2b6a3a');for(let j=0;j<4;j++) r(cx+1+j*3,top+22,2,2,pick(['#7ac83a','#e8262f','#ffb000']));}
-    r(x+6,top,w-44,1,'#ffffff');
-    poly('#ffffff22',x+60,KERB,x+96,top,x+112,top,x+76,KERB);
-    lightPool(x+w/2,152,w*.55,'#ffe8c0','40');
-    r(x+w-36,top-2,30,35,'#c9e0ee88');r(x+w-21,top-2,1,35,'#7a8a9a');
-    r(x+w-38,KERB-3,34,3,'#ff6600');
-  }
   function corner(b) {
     seeded(11);
     const {x,w}=b;
@@ -386,30 +356,27 @@ const LetziScape=(()=>{
       r(x+59.4,sy+1.2,55.2,5.6,'#1f3f8c');text(label,x+87,sy+5.8,4.6,'#fff','center');
     }
   }
-  function square(b) {
+  // The hand-drawn street, with the burning Coop laid over it once the
+  // fight is won. Until the pictures load, low houses stand in for it.
+  function art(b,wrecked) {
+    if(!ready(streetArt)) {filler(b);return;}
+    g.drawImage(streetArt,ART_X,0,streetArt.naturalWidth/2,streetArt.naturalHeight/2);
+    if(wrecked && ready(wreckArt)) g.drawImage(wreckArt,...WRECK);
+    // Signs and lamps that smear down the wet road.
+    for(const [x,w,c] of wrecked ? [[1600,300,'#ff5a14'],[1520,60,'#ff2a3a'],[1700,60,'#ff2a3a']] :
+      [[1610,60,'#ff7a1a'],[1522,70,'#ff2a3a'],[1705,70,'#ff2a3a'],[1825,50,'#ff7a1a'],[1660,240,'#ffd8a0']]) neon.push({x,w,c});
+    for(const [x,w,c] of [[1232,30,'#ffc860'],[1340,24,'#ffc860'],[1895,30,'#ffc860'],[2650,120,'#ffd27a'],[2697,24,'#ffc860']]) neon.push({x,w,c});
+  }
+  function filler(b) {
     seeded(71);
     const {x,w}=b;
-    // Albisriederplatz opens up: lower houses far back, plane trees, the stop.
     for(let i=x;i<x+w;i+=46+rnd(20)) {
       const bw=40+rnd(30), bh=48+rnd(30), col=pick(['#3a3650','#3e3a56','#34405a']);
       r(i,120-bh,bw,bh,col);
       for(let y=120-bh+6;y<112;y+=12) for(let k=i+4;k<i+bw-6;k+=10) if(rnd(3)>0) r(k,y,6,7,pick(lit)+'bb');
       roof(i,bw,120-bh,'#22203a');
     }
-    r(x,60,w,60,fade(60,120,'#0a082000','#0a082088'));
-    r(x,118,w,54,'#211f33');
     r(x,118,w,54,fade(118,KERB,'#2a2842','#1a1830'));
-    // VBZ stop: shelter, timetable, the blue H sign.
-    const sx=x+40;
-    r(sx,104,120,2,'#9fb6d8');r(sx,106,120,3,'#2a3a66');
-    for(const px of [sx+4,sx+60,sx+114]) r(px,109,2,63,'#8fa3c8');
-    r(sx+6,110,108,44,'#9fd4ff22');r(sx+6,110,108,1,'#d8f0ff66');
-    r(sx+130,90,3,82,'#7d8fb2');
-    r(sx+120,82,24,14,'#0a3d8c');text('2',sx+126,93,10,'#fff');r(sx+132,84,10,10,'#ffd400');text('H',sx+137,92.5,8,'#0a3d8c','center');
-    r(sx+10,114,44,22,'#0b1530');text('Tram 2 → Letzigrund',sx+12,121,4.4,'#ffd47a');text('1 Min.',sx+12,129,6,'#ffffff');
-    sign('Albisriederplatz',sx+60,101,7,'#e9eefc','#8fb8ff');
-    for(let i=0;i<4;i++) r(sx+62+i*12,146,9,3,'#2c66c9');
-    lightPool(sx+60,130,70,'#9fd4ff','30');
   }
   function tree(x) {
     // Plane tree: pale mottled trunk and a dark crown catching lamp light.
@@ -478,36 +445,39 @@ const LetziScape=(()=>{
   function buildStreet() {
     seed=27;
     neon=[];
-    const trees=[150,420,700,1060,1300,1640,1900,2050,2330];
-    const lamps=[60,330,620,980,1200,1450,1700,2000,2240];
-    const props=[[190,'bollard'],[256,'bin'],[560,'bikes'],[810,'bin'],[1000,'bikes'],[1160,'bollard'],[1420,'bin'],[1830,'bikes'],[2110,'bin']];
-    const chunks=[];
-    for(let c=0;c<STREET;c+=CHUNK) {
+    // Painted street furniture stops where the hand-drawn street begins.
+    const trees=[150,420,700,1060].filter(x=>x<ART_X);
+    const lamps=[60,330,620,980];
+    const props=[[190,'bollard'],[256,'bin'],[560,'bikes'],[810,'bin'],[1000,'bikes']];
+    const chunk=(c,wrecked)=>paint(CHUNK,H,()=>{
       neon=[];
-      chunks.push(paint(CHUNK,H,()=>{
-        g.translate(-c,0);
-        for(const b of plan) {
-          if(b.x>c+CHUNK+40 || b.x+b.w<c-40) continue;
-          if(b.kind==='tenement') tenement(b);
-          else if(b.kind==='lochergut') lochergut(b);
-          else if(b.kind==='ramen') ramen(b);
-          else if(b.kind==='coop') coop(b);
-          else if(b.kind==='corner') corner(b);
-          else square(b);
-        }
-        seeded(5);
-        road();
-        for(const x of trees) if(x>c-60 && x<c+CHUNK+60) {seeded(x);tree(x);}
-        for(const x of lamps) if(x>c-80 && x<c+CHUNK+80) lamp(x);
-        for(const [x,k] of props) if(x>c-40 && x<c+CHUNK+40) furniture(x,k);
-        // Catenary for the tram, strung across the whole street.
-        line('#0a0c1f',.8,c-10,46,c+CHUNK+10,46);line('#0a0c1f',.5,c-10,50,c+CHUNK+10,50);
-        seeded(c+3);
-        mirror();
-      }));
+      g.translate(-c,0);
+      for(const b of plan) {
+        if(b.x>c+CHUNK+40 || b.x+b.w<c-40) continue;
+        if(b.kind==='tenement') tenement(b);
+        else if(b.kind==='lochergut') lochergut(b);
+        else if(b.kind==='ramen') ramen(b);
+        else if(b.kind==='corner') corner(b);
+        else art(b,wrecked);
+      }
+      seeded(5);
+      road();
+      for(const x of trees) if(x>c-60 && x<c+CHUNK+60) {seeded(x);tree(x);}
+      for(const x of lamps) if(x>c-80 && x<c+CHUNK+80) lamp(x);
+      for(const [x,k] of props) if(x>c-40 && x<c+CHUNK+40) furniture(x,k);
+      // Catenary for the tram, strung across the whole street.
+      line('#0a0c1f',.8,c-10,46,c+CHUNK+10,46);line('#0a0c1f',.5,c-10,50,c+CHUNK+10,50);
+      seeded(c+3);
+      mirror();
+    });
+    const chunks=[], wrecked=[];
+    for(let c=0;c<STREET;c+=CHUNK) {
+      chunks.push(chunk(c,false));
+      wrecked.push(c<WRECK[0]+WRECK[2] && c+CHUNK>WRECK[0] ? chunk(c,true) : null);
     }
     // Mirror each chunk into its own road: the street upside down, dimmed.
-    for(const ch of chunks) {
+    for(const ch of chunks.concat(wrecked)) {
+      if(!ch) continue;
       const t=ch.tile, gg=t.getContext('2d');
       gg.save();
       gg.beginPath();gg.rect(0,FLOOR*2+4,t.width,t.height-FLOOR*2-4);gg.clip();
@@ -519,7 +489,7 @@ const LetziScape=(()=>{
       gg.fillRect(0,FLOOR*2+4,t.width,t.height-FLOOR*2-4);
     }
     const far=paint(1400,H,(w,h)=>{sky(w,h);skyline(w);});
-    street={chunks,far};
+    street={chunks,wrecked,far,missing:!(ready(streetArt)&&ready(wreckArt))};
   }
   function sky(w,h) {
     r(0,0,w,h,fade(0,130,'#060818','#11163a','#2e2556','#5a3866'));
@@ -540,15 +510,22 @@ const LetziScape=(()=>{
       r(tx+9,16,2,6,'#ff4a5e');glow(tx+10,17,6,'#ff4a5e','88');
     }
   }
-  function drawStreet(cam,t) {
-    if(!street) buildStreet();
+  function drawStreet(cam,t,wreck=0) {
+    // Build once, and again as soon as the hand-drawn street has loaded.
+    if(!street || (street.missing && ready(streetArt) && ready(wreckArt))) buildStreet();
     ctx.save();
     stamp(street.far,-cam*.2);
     for(let i=0;i<street.chunks.length;i++) {
       const x=i*CHUNK-cam;
       if(x>W || x+CHUNK<0) continue;
       stamp(street.chunks[i],x);
+      if(wreck>0 && street.wrecked[i]) {
+        ctx.globalAlpha=Math.min(1,wreck);
+        stamp(street.wrecked[i],x);
+        ctx.globalAlpha=1;
+      }
     }
+    if(wreck>0) flames(cam,t,Math.min(1,wreck));
     // Rain ripples drift through the mirror.
     ctx.globalCompositeOperation='lighter';
     for(let i=0;i<22;i++) {
@@ -562,6 +539,39 @@ const LetziScape=(()=>{
     for(let i=0;i<40;i++) {
       const x=((i*53+t*30)%W), y=((i*89+t*190)%(H-40))+40;
       ctx.fillRect(x,y,.5,3);
+    }
+    ctx.restore();
+  }
+  // The burning Coop: every flame in the picture flickers and throws light
+  // on the street, embers rise and smoke rolls out of the upper floors.
+  function flames(cam,t,k) {
+    if(WRECK[0]-cam>W || WRECK[0]+WRECK[2]-cam<0) return;
+    ctx.save();
+    ctx.translate(-cam,0);
+    ctx.globalCompositeOperation='lighter';
+    FIRES.forEach(([x,y,size],i)=>{
+      const f=.65+.2*Math.sin(t*11+i*2.1)+.15*Math.sin(t*23+i*5.3);
+      const rad=size*2.4*f+6;
+      const glow=ctx.createRadialGradient(x,y,0,x,y,rad);
+      glow.addColorStop(0,'#ffb04a'+(k>.99?'55':'33'));glow.addColorStop(.5,'#ff5a1422');glow.addColorStop(1,'#ff5a1400');
+      ctx.fillStyle=glow;ctx.fillRect(x-rad,y-rad,rad*2,rad*2);
+      // Embers: each one climbs, drifts and burns out.
+      for(let e=0;e<3;e++) {
+        const u=(t*.55+i*.37+e*.33)%1;
+        const ex=x+Math.sin(u*6+i+e)*size*.6+u*6, ey=y-u*size*3.2;
+        ctx.fillStyle=u<.6?'#ffd27acc':'#ff6a2a88';
+        ctx.fillRect(ex,ey,1.1,1.1);
+      }
+    });
+    // Light spilling onto the pavement and the road.
+    const pool=ctx.createLinearGradient(0,FLOOR-30,0,H);
+    pool.addColorStop(0,'#ff6a1a00');pool.addColorStop(.4,'#ff6a1a26');pool.addColorStop(1,'#ff6a1a00');
+    ctx.fillStyle=pool;ctx.fillRect(WRECK[0]+20,FLOOR-30,WRECK[2]-40,H-FLOOR+30);
+    ctx.globalCompositeOperation='source-over';
+    for(let i=0;i<9;i++) {
+      const u=(t*.09+i/9)%1, x=WRECK[0]+40+i*WRECK[2]/9.5+u*30, y=96-u*110;
+      ctx.fillStyle='#1a1424'+(u<.7?'66':'33');
+      ctx.beginPath();ctx.arc(x,y,7+u*18,0,Math.PI*2);ctx.fill();
     }
     ctx.restore();
   }

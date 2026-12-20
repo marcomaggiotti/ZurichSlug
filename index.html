@@ -190,36 +190,36 @@ window.onerror=function(msg,src,line,col,err){
 
 </script>
 <script src="assets/atlas.js"></script>
-<script src="crew.js?v=43-1"></script>
-<script src="jukebox.js?v=43-1"></script>
-<script src="tunes.js?v=43-1"></script>
-<script src="bus.js?v=43-1"></script>
-<script src="cast.js?v=43-1"></script>
-<script src="entrances.js?v=43-1"></script>
-<script src="fights.js?v=43-1"></script>
-<script src="roadblock.js?v=43-1"></script>
-<script src="furniture.js?v=43-1"></script>
-<script src="smash.js?v=43-1"></script>
-<script src="drops.js?v=43-1"></script>
-<script src="street.js?v=43-1"></script>
-<script src="venues.js?v=43-1"></script>
-<script src="claus.js?v=43-1"></script>
-<script src="moves.js?v=43-1"></script>
-<script src="wardrobe.js?v=43-1"></script>
-<script src="receipt.js?v=43-1"></script>
-<script src="events.js?v=43-1"></script>
-<script src="night.js?v=43-1"></script>
-<script src="railscape.js?v=43-1"></script>
-<script src="carriages.js?v=43-1"></script>
-<script src="inspectors.js?v=43-1"></script>
-<script src="train-sound.js?v=43-1"></script>
-<script src="train.js?v=43-1"></script>
-<script src="mecha.js?v=43-1"></script>
-<script src="toitoi.js?v=43-1"></script>
-<script src="letziscape.js?v=43-1"></script>
-<script src="kurve.js?v=43-1"></script>
-<script src="letzi.js?v=43-1"></script>
-<script src="soundstage.js?v=43-1"></script>
+<script src="crew.js?v=44-1"></script>
+<script src="jukebox.js?v=44-1"></script>
+<script src="tunes.js?v=44-1"></script>
+<script src="bus.js?v=44-1"></script>
+<script src="cast.js?v=44-1"></script>
+<script src="entrances.js?v=44-1"></script>
+<script src="fights.js?v=44-1"></script>
+<script src="roadblock.js?v=44-1"></script>
+<script src="furniture.js?v=44-1"></script>
+<script src="smash.js?v=44-1"></script>
+<script src="drops.js?v=44-1"></script>
+<script src="street.js?v=44-1"></script>
+<script src="venues.js?v=44-1"></script>
+<script src="claus.js?v=44-1"></script>
+<script src="moves.js?v=44-1"></script>
+<script src="wardrobe.js?v=44-1"></script>
+<script src="receipt.js?v=44-1"></script>
+<script src="events.js?v=44-1"></script>
+<script src="night.js?v=44-1"></script>
+<script src="railscape.js?v=44-1"></script>
+<script src="carriages.js?v=44-1"></script>
+<script src="inspectors.js?v=44-1"></script>
+<script src="train-sound.js?v=44-1"></script>
+<script src="train.js?v=44-1"></script>
+<script src="mecha.js?v=44-1"></script>
+<script src="toitoi.js?v=44-1"></script>
+<script src="letziscape.js?v=44-1"></script>
+<script src="kurve.js?v=44-1"></script>
+<script src="letzi.js?v=44-1"></script>
+<script src="soundstage.js?v=44-1"></script>
 <script>
 
 
@@ -1998,7 +1998,9 @@ function fireBullet(opts) {
     x:opts.x, y:opts.y, w:opts.w||4, h:opts.h||2,
     vx:opts.vx, vy:opts.vy||0, dmg:opts.dmg||1,
     from:opts.from, life:opts.life||2, kind:opts.kind||'bullet',
-    gravity: !!opts.gravity, gravityAmount:opts.gravityAmount??0.15, radius: opts.radius||0
+    gravity: !!opts.gravity, gravityAmount:opts.gravityAmount??0.15, radius: opts.radius||0,
+    // Rockets such as the TOI-BOT's beer can pick up speed up to max.
+    accel:opts.accel||0, max:opts.max||0, age:0
   });
 }
 
@@ -2201,10 +2203,11 @@ function damageBoss(dmg) {
   }
 }
 
-function explodeAt(x,y,r,dmg, from) {
+// ownArt: the caller draws its own explosion (the TOI-BOT's beer can).
+function explodeAt(x,y,r,dmg, from, ownArt=false) {
   if (from==='player' && State.level.smash && !State.level.letzi) Smash.blast(x,y,r,dmg);
   const power=clamp((r||24)/30,0.8,1.35);
-  AudioFX.explode(power); explosionBurst(x,y,power,'#f0c14a'); State.shake = Math.min(8, 3+r/10);
+  AudioFX.explode(power); if (!ownArt) explosionBurst(x,y,power,'#f0c14a'); State.shake = Math.min(8, 3+r/10);
   State.entities.forEach(en => {
     if (!en.alive || en.type!=='enemy') return;
     if (en.kind==='policeCar') {
@@ -2855,8 +2858,12 @@ function eSafeSpawn(kind,x,y){
 
 function updateBullets(dt) {
   const p = State.player;
+  const explosive=b=>b.kind==='grenade'||b.kind==='rocket'||b.kind==='bomb'||b.kind==='beer';
+  const blast=(b,x,y)=>b.kind==='beer' ? ToiToi.canBlast(x,y,b) : explodeAt(x,y,b.radius||24,b.dmg,b.from);
   for (const b of State.bullets) {
     if (b.gravity) b.vy += b.gravityAmount;
+    b.age=(b.age||0)+dt;
+    if (b.accel) b.vx=Math.sign(b.vx)*Math.min(b.max||99,Math.abs(b.vx)+b.accel*dt*60);
     b.x += b.vx; b.y += b.vy; b.life -= dt;
     if (b.kind==='rocket' && Math.random()<0.35) {
       State.particles.push({x:b.x,y:b.y+1,vx:-Math.sign(b.vx||1)*0.4,vy:rand(-0.2,0.2),t:0.15,col:'#bbb',s:6,sprite:'smoke'});
@@ -2871,7 +2878,7 @@ function updateBullets(dt) {
       if (s.type==='crate'||s.type==='barrel'||s.type==='weak') {
         hitSolid(s, b.dmg||1);
       }
-      if (b.kind==='grenade' || b.kind==='rocket' || b.kind==='bomb') explodeAt(b.x,b.y,b.radius||24,b.dmg,b.from);
+      if (explosive(b)) blast(b,b.x,b.y);
       b.life = 0; break;
     }
     if (b.life>0) {
@@ -2880,12 +2887,12 @@ function updateBullets(dt) {
         if (Math.abs(d.x-b.x)>80) continue;
         if (!aabb(b,decorBounds(d))) continue;
         hitDecor(d,b.dmg||1,b.from,Math.sign(b.vx)||1);
-        if (b.kind==='grenade'||b.kind==='rocket'||b.kind==='bomb') explodeAt(b.x,b.y,b.radius||24,b.dmg,b.from);
+        if (explosive(b)) blast(b,b.x,b.y);
         b.life=0; break;
       }
     }
-    if (b.kind==='flush' && b.y+b.h>=GROUND_BASE) {
-      explodeAt(b.x+4,GROUND_BASE-6,b.radius||30,b.dmg,'player');
+    if (b.kind==='beer' && b.y+b.h>=GROUND_BASE) {
+      blast(b,b.x+b.w/2,GROUND_BASE-6);
       b.life=0;
     }
     if (b.life<=0) continue;
@@ -2893,12 +2900,12 @@ function updateBullets(dt) {
       for (const en of State.entities) {
         if (!en.alive || en.type!=='enemy') continue;
         if (!aabb(b,en)) continue;
-        if (b.kind==='grenade'||b.kind==='rocket'||b.kind==='flush') explodeAt(b.x,b.y,b.radius||24,b.dmg,'player');
+        if (b.kind==='grenade'||b.kind==='rocket'||b.kind==='beer') blast(b,b.x,b.y);
         else damageEnemy(en, b.dmg, b.x);
         b.life=0; break;
       }
       if (b.life>0 && State.boss && State.boss.alive && aabb(b,State.boss)) {
-        if (b.kind==='grenade'||b.kind==='rocket') explodeAt(b.x,b.y,b.radius||24,b.dmg,'player');
+        if (b.kind==='grenade'||b.kind==='rocket'||b.kind==='beer') blast(b,b.x,b.y);
         else damageBoss(b.dmg);
         b.life=0;
       }
@@ -3014,6 +3021,9 @@ function updatePlay(dt) {
         if (State.player.alive) Moves.update(dt);
       }
     }
+    // The friends only fight hand to hand up here, but the TOI-BOT's vulcan
+    // and beer cans are bullets: without this they hung in the air.
+    updateBullets(dt);
     if (State.player.alive) Train.tick(dt);
     updateParticles(dt);
     Train.camera(dt);
@@ -3394,6 +3404,8 @@ function drawParticle(pt) {
   if (pt.sprite==='boom') {
     const bimg=Art.vfx(ratio>0.66?'boom1':ratio>0.33?'boom2':'boom3');
     ctx.drawImage(bimg,pt.x,pt.y,pt.s,pt.s);
+  } else if (pt.sprite==='beerboom') {
+    ToiToi.drawBoom(pt,ratio);
   } else if (pt.sprite==='smoke') {
     const smoke=Art.smoke();
     ctx.drawImage(smoke,pt.x,pt.y,pt.s,pt.s);
