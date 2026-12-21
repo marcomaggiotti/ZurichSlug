@@ -34,5 +34,11 @@ function spriteAtlas(src,parts,density,dense={}) {
     const a=parts[name];
     return a ? {w:a[2]*scaleOf(name),h:a[3]*scaleOf(name)} : null;
   }
-  return {part,limb,ready,size,has:n=>!!parts[n]};
+  // The parts of an animation, in order: name0, name1, ...
+  function frames(name) {
+    const list=[];
+    while(parts[name+list.length]) list.push(name+list.length);
+    return list;
+  }
+  return {part,limb,ready,size,frames,has:n=>!!parts[n]};
 }

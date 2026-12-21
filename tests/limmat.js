@@ -53,6 +53,57 @@
   release('s');release('x');
   assert.equal(q.hp,hp,'Ducked or jumped the gold bar');
 
+  // The pistol banker aims, fires three rounds at chest height: duck them.
+  for(const e of State.entities.filter(e=>e.banker)) {e.alive=false;e.deadT=0;}
+  State.bullets=[];
+  const gun=Limmat.spawn(1,1);
+  gun.x=State.camX+260;gun.action='cruise';gun.cool=0;gun.throws=0;
+  q.x=State.camX+120;q.invuln=0;
+  const hp2=q.hp;
+  step();
+  assert(gun.action==='windup' && gun.attack==='pistol','Banker aims his pistol');
+  assert.equal(Jetskis.bankerFrame(gun,0),'banker_shoot0','Aiming frame');
+  press('s');
+  let rounds=0, flashed=false;
+  for(let i=0;i<160 && gun.action!=='recover';i++) {
+    step();
+    rounds=Math.max(rounds,State.bullets.filter(x=>x.kind==='ubsround').length);
+    if(gun.action==='fire' && Jetskis.bankerFrame(gun,0)==='banker_shoot2') flashed=true;
+  }
+  for(let i=0;i<120 && State.bullets.some(x=>x.kind==='ubsround');i++) step();
+  release('s');
+  assert.equal(rounds,3,'Three rounds');
+  assert(flashed,'Muzzle flash frame on a shot');
+  assert.equal(q.hp,hp2,'Ducked under the rounds');
+
+  // A hard hit knocks a banker off his seat; he climbs back on.
+  const reel=Limmat.spawn(0,1);
+  reel.x=State.camX+200;reel.action='recover';reel.duration=5;reel.cool=5;
+  reel.hp=Math.floor(reel.maxHp*.45);
+  step();
+  assert.equal(reel.action,'stagger','Reels at half health after an attack');
+  assert(/^banker_(hit|getup)\d$/.test(Jetskis.bankerFrame(reel,0)),'Knocked-back frames');
+  step(Math.ceil(1*difficultyConfig().fireDelay*60)+2);
+  assert(reel.action==='cruise' || reel.action==='windup','Back on his jet-ski and at it again: '+reel.action);
+
+  // The friends' jet-ski frames follow what they do.
+  for(const f of ['idle','drive','punch','kick','hit','knockdown','getup','dodge','defeat']) {
+    for(const id of ['lucky','uli','marco','bibi']) assert(SkiArt.frames(id+'_'+f).length,'Frames '+id+' '+f);
+  }
+  for(const e of State.entities.filter(e=>e.banker)) {e.alive=false;e.deadT=0;}
+  State.bullets=[];
+  q.vx=0;step(30);
+  const who=Crew.current().id;
+  assert(Jetskis.heroFrame(q).startsWith(who+'_idle'),'Idling on the jet-ski '+Jetskis.heroFrame(q));
+  press('d');step(8);
+  assert(Jetskis.heroFrame(q).startsWith(who+'_drive'),'Driving '+Jetskis.heroFrame(q));
+  release('d');
+  press('s');step(2);
+  assert.equal(Jetskis.heroFrame(q),who+'_dodge1','Ducking low on the jet-ski');
+  release('s');step(2);
+  q.invuln=0;damagePlayer(1);step();
+  assert(Jetskis.heroFrame(q).startsWith(who+'_hit'),'Hit frames '+Jetskis.heroFrame(q));
+
   // The Toi-Toi waits on a pontoon and the robot rides the river.
   fresh(2);
   const t=State.player, booth=State.level.toitoi.booths[0];

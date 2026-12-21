@@ -190,41 +190,42 @@ window.onerror=function(msg,src,line,col,err){
 
 </script>
 <script src="assets/atlas.js"></script>
-<script src="crew.js?v=47-1"></script>
-<script src="jukebox.js?v=47-1"></script>
-<script src="tunes.js?v=47-1"></script>
-<script src="bus.js?v=47-1"></script>
-<script src="cast.js?v=47-1"></script>
-<script src="entrances.js?v=47-1"></script>
-<script src="fights.js?v=47-1"></script>
-<script src="roadblock.js?v=47-1"></script>
-<script src="furniture.js?v=47-1"></script>
-<script src="smash.js?v=47-1"></script>
-<script src="drops.js?v=47-1"></script>
-<script src="street.js?v=47-1"></script>
-<script src="venues.js?v=47-1"></script>
-<script src="claus.js?v=47-1"></script>
-<script src="moves.js?v=47-1"></script>
-<script src="wardrobe.js?v=47-1"></script>
-<script src="receipt.js?v=47-1"></script>
-<script src="events.js?v=47-1"></script>
-<script src="night.js?v=47-1"></script>
-<script src="railscape.js?v=47-1"></script>
-<script src="carriages.js?v=47-1"></script>
-<script src="inspectors.js?v=47-1"></script>
-<script src="train-sound.js?v=47-1"></script>
-<script src="train.js?v=47-1"></script>
-<script src="sprites.js?v=47-1"></script>
-<script src="mecha.js?v=47-1"></script>
-<script src="toitoi.js?v=47-1"></script>
-<script src="letziscape.js?v=47-1"></script>
-<script src="kurve.js?v=47-1"></script>
-<script src="letzi.js?v=47-1"></script>
-<script src="limmatart.js?v=47-1"></script>
-<script src="riverscape.js?v=47-1"></script>
-<script src="mainframe.js?v=47-1"></script>
-<script src="limmat.js?v=47-1"></script>
-<script src="soundstage.js?v=47-1"></script>
+<script src="crew.js?v=48-1"></script>
+<script src="jukebox.js?v=48-1"></script>
+<script src="tunes.js?v=48-1"></script>
+<script src="bus.js?v=48-1"></script>
+<script src="cast.js?v=48-1"></script>
+<script src="entrances.js?v=48-1"></script>
+<script src="fights.js?v=48-1"></script>
+<script src="roadblock.js?v=48-1"></script>
+<script src="furniture.js?v=48-1"></script>
+<script src="smash.js?v=48-1"></script>
+<script src="drops.js?v=48-1"></script>
+<script src="street.js?v=48-1"></script>
+<script src="venues.js?v=48-1"></script>
+<script src="claus.js?v=48-1"></script>
+<script src="moves.js?v=48-1"></script>
+<script src="wardrobe.js?v=48-1"></script>
+<script src="receipt.js?v=48-1"></script>
+<script src="events.js?v=48-1"></script>
+<script src="night.js?v=48-1"></script>
+<script src="railscape.js?v=48-1"></script>
+<script src="carriages.js?v=48-1"></script>
+<script src="inspectors.js?v=48-1"></script>
+<script src="train-sound.js?v=48-1"></script>
+<script src="train.js?v=48-1"></script>
+<script src="sprites.js?v=48-1"></script>
+<script src="mecha.js?v=48-1"></script>
+<script src="toitoi.js?v=48-1"></script>
+<script src="letziscape.js?v=48-1"></script>
+<script src="kurve.js?v=48-1"></script>
+<script src="letzi.js?v=48-1"></script>
+<script src="limmatart.js?v=48-1"></script>
+<script src="jetskis.js?v=48-1"></script>
+<script src="riverscape.js?v=48-1"></script>
+<script src="mainframe.js?v=48-1"></script>
+<script src="limmat.js?v=48-1"></script>
+<script src="soundstage.js?v=48-1"></script>
 <script>
 
 
@@ -4011,7 +4012,6 @@ function drawFloats() {
 function drawSceneForeground({cam, onTrain, inLetzi, inLimmat}) {
   if (onTrain) { ctx.save(); ctx.translate(cam, 0); Train.foreground(); ctx.restore(); }
   if (inLetzi) Letzi.foreground();
-  if (inLimmat) { ctx.save(); ctx.translate(cam, 0); Limmat.foreground(); ctx.restore(); }
 }
 
 function drawDebugHitboxes(p) {

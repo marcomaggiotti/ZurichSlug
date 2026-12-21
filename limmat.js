@@ -8,6 +8,10 @@ const Limmat=(()=>{
   const SCROLL=56;          // how fast the river carries the camera
   const CURRENT=14;         // how fast floating things drift
   const ROSTI_HEAL=20;      // rösti for one more heart
+  const SINK=8;             // how deep a jet-ski sits in the water
+  const STAGGER=.9;         // a banker reeling off his seat and back on
+  const SHOTS=3, SHOT_GAP=.16;
+  const SINKING=1.6;        // a knocked-out banker going under
   // The screen width W is only defined once all modules have loaded, so
   // everything placed by it is worked out when the level starts.
   let BOSS_CAM=0, arenas=[], bridges=[];
@@ -23,12 +27,14 @@ const Limmat=(()=>{
     // Quaibrücke at the start, Rathausbrücke, Rudolf-Brun-Brücke.
     bridges=[110,Math.round(Riverscape.worldAt('rathaus',LENGTH)),2414];
   }
-  // 0: the banker throws gold bars high (DUCK!) or skimming (JUMP!).
-  // 1: the bankerin lobs her briefcase at a marked spot (MOVE!).
-  // Both rev up and ram across the river (JUMP!).
+  // 0: throws gold bars high (DUCK!) or skimming (JUMP!).
+  // 1: fires a pistol burst at chest height (DUCK!).
+  // Both rev up and ram across the river (JUMP!). Hit down to half health,
+  // they reel half off the seat once after an attack, climb back on and
+  // strike again straight away.
   const styles=[
-    {name:'banker', move:'gold', hp:18, warn:.5, color:'#ff4a4a'},
-    {name:'bankerin', move:'case', hp:16, warn:.56, color:'#ff7ad5'}
+    {name:'gold', move:'gold', hp:18, warn:.5, color:'#ffd24a'},
+    {name:'pistol', move:'pistol', hp:16, warn:.56, color:'#ff7a4a'}
   ];
   const state=()=>State.level?.limmat||null;
   const active=()=>!!state();
@@ -46,7 +52,7 @@ const Limmat=(()=>{
     const l=State.level,p=State.player;
     ToiToi.park(p);
     const s=l.limmat={phase:'river',t:0,leg:0,arena:-1,lock:null,wave:null,speed:0,goT:0,
-      fade:preview?0:.6,rosti:placeRosti(),eaten:0,floats:[],wrecks:[],cases:[],
+      fade:preview?0:.6,rosti:placeRosti(),eaten:0,floats:[],wrecks:[],
       airborne:false,finished:false,boss:null};
     Object.assign(l,{length:LENGTH,solids:[],spawns:[],spawnIndex:0,triggers:[],decors:[]});
     Object.assign(l.route,{active:0,hold:0,upgradeT:0,drops:[]});
@@ -54,6 +60,7 @@ const Limmat=(()=>{
       camX:0,checkpointX:60,hitstop:0,shake:0,bannerTimer:0,caption:null,captionQueue:[]});
     Object.assign(State.missionStats,{limmat:true,bankers:0,rosti:0,mainframe:0});
     Mainframe.reset();
+    Jetskis.reset();
     Bus.skip(); Moves.reset(); clearInputs(); breakCombo();
     const hp=Math.min(p.maxHp,p.hp+2);
     Object.assign(p,makePlayer(),{x:60,maxHp:p.maxHp,hp});
@@ -91,7 +98,7 @@ const Limmat=(()=>{
     const e={type:'enemy',kind:'banker',banker:true,limmat:true,variant,move:style.move,
       x:State.camX+(side>0?W+24:-42),y:GROUND_BASE-34,w:18,h:34,facing:-side,vx:0,vy:0,onGround:true,alive:true,
       hp,maxHp:hp,score:400,hurtT:0,animT:0,walkPhase:0,action:'enter',elapsed:0,duration:0,
-      cool:.2+(n%3)*.3,windup:0,throws:0,slot,sway:n*1.7,tilt:0};
+      cool:style.move==='pistol' ? 0 : .2+(n%3)*.3,windup:0,throws:0,slot,sway:n*1.7,tilt:0,staggerAt:hp/2,flash:0};
     if(charge) {
       e.x=State.camX+(side>0?W-e.w-2:2);
       e.attack='ram';
@@ -118,7 +125,10 @@ const Limmat=(()=>{
     const cfg=difficultyConfig(), style=styles[e.variant];
     e.cool=Math.max(0,e.cool-dt);
     e.y=GROUND_BASE-e.h;
+    if(e.hp<=e.staggerAt && e.action==='recover') stagger(e,p,cfg);
+    if(e.action==='stagger') return reel(e,dt,cfg);
     if(e.action==='ram') return ram(e,p,dt,cfg);
+    if(e.action==='fire') return fire(e,dt,cfg);
     cruise(e,dt,e.action==='enter'?230:90);
     if(!p?.alive) return;
     const dx=mid(p)-mid(e), d=Math.abs(dx);
@@ -134,7 +144,6 @@ const Limmat=(()=>{
       const turn=e.throws++%3;
       e.attack=turn===1 && d>70 ? 'ram' : style.move;
       if(e.attack==='gold') e.high=(e.golds=(e.golds||0)+1)%2===1;
-      e.mark=clamp(mid(p),State.camX+14,State.camX+W-14);
       phase(e,'windup',(e.attack==='ram'?.7:style.warn)*cfg.fireDelay);
       AudioFX.ui();
       return;
@@ -143,7 +152,7 @@ const Limmat=(()=>{
     const t=Math.min(1,e.elapsed/Math.max(.001,e.duration));
     if(e.action==='windup') {
       e.windup=e.duration-e.elapsed;
-      if(e.attack!=='case') e.facing=Math.sign(dx)||e.facing;
+      e.facing=Math.sign(dx)||e.facing;
       if(t<1) return;
       release(e,cfg);
       return;
@@ -173,9 +182,10 @@ const Limmat=(()=>{
       State.bullets.push({x:mid(e)+e.facing*8,y,w:9,h:5,vx:2.6*e.facing*cfg.enemySpeed,vy:0,
         dmg:1,from:'enemy',life:2.6,kind:'goldbar',gravity:false,radius:0,spin:0});
       AudioFX.slash();
-    } else if(e.attack==='case') {
-      state().cases.push({x0:mid(e),y0:e.y+10,mark:e.mark,t:0,life:.82,x:mid(e),y:e.y+10,owner:e});
-      AudioFX.jump();
+    } else if(e.attack==='pistol') {
+      Object.assign(e,{shots:0,shotT:0});
+      phase(e,'fire',SHOTS*SHOT_GAP);
+      return;
     } else {
       // Across the river to the far side of the screen, low and fast.
       e.from=mid(e);
@@ -206,23 +216,36 @@ const Limmat=(()=>{
       e.cool=1.4*cfg.fireDelay;
     }
   }
-  // Briefcases fly in an arc to the marked spot on the water.
-  function casesStep(s,dt) {
-    const p=State.player;
-    for(const c of s.cases) {
-      c.t+=dt;
-      const k=Math.min(1,c.t/c.life);
-      c.x=c.x0+(c.mark-c.x0)*k;
-      c.y=c.y0+(GROUND_BASE-6-c.y0)*k-Math.sin(k*Math.PI)*54;
-      if(k<1) continue;
-      c.done=true;
-      splashAt(c.mark,10,.7);
-      AudioFX.dent();
-      if(!p?.alive) continue;
-      if(Math.abs(mid(p)-c.mark)<15 && p.y+p.h>GROUND_BASE-16) damagePlayer(1);
-      else if(Math.abs(mid(p)-c.mark)<32) Night.dodge(c.owner,p);
+  // Three shots at chest height, a muzzle flash on each.
+  function fire(e,dt,cfg) {
+    e.elapsed+=dt;
+    e.flash=Math.max(0,e.flash-dt);
+    cruise(e,dt,40);
+    if((e.shotT-=dt)>0) return;
+    if(e.shots>=SHOTS) {
+      phase(e,'recover',.5*cfg.fireDelay);
+      e.cool=1.5*cfg.fireDelay;
+      return;
     }
-    s.cases=s.cases.filter(c=>!c.done);
+    State.bullets.push({x:mid(e)+e.facing*22,y:GROUND_BASE-28,w:6,h:3,vx:3.4*e.facing*cfg.enemySpeed,vy:0,
+      dmg:1,from:'enemy',life:2,kind:'ubsround',gravity:false,radius:0,spin:0});
+    e.shots++;e.shotT=SHOT_GAP;e.flash=.07;
+    AudioFX.shoot();
+  }
+  // Knocked half off the jet-ski; he climbs back on.
+  function stagger(e,p,cfg) {
+    e.staggerAt=-Infinity;
+    e.knock=Math.sign(mid(e)-mid(p))||-e.facing;
+    phase(e,'stagger',STAGGER*cfg.fireDelay);
+    splashAt(mid(e),18,.7);
+  }
+  function reel(e,dt,cfg) {
+    e.elapsed+=dt;
+    e.x+=e.knock*Math.max(0,1-e.elapsed/(.4*e.duration))*60*dt+(state().step||0);
+    e.x=clamp(e.x,State.camX+4,State.camX+W-e.w-4);
+    if(e.elapsed<e.duration) return;
+    phase(e,'cruise',0);
+    e.cool=0;
   }
 
   // -- Flow ----------------------------------------------------------------
@@ -300,7 +323,6 @@ const Limmat=(()=>{
         State.missionStats.mainframe=1;
       }
     }
-    casesStep(s,dt);
     driftStep(s,dt);
     return false;
   }
@@ -329,6 +351,7 @@ const Limmat=(()=>{
   function ride(p,dt) {
     const s=state();
     if(!p?.alive) return;
+    Jetskis.track(p,dt);
     const left=State.camX+4, right=State.camX+W-4;
     const x=clamp(p.x,left,right-p.w);
     if(x!==p.x) {p.x=x;p.vx=0;}
@@ -376,15 +399,7 @@ const Limmat=(()=>{
     s.floats=s.floats.filter(f=>!f.taken && f.t<14 && f.x>State.camX-30);
     for(const w of s.wrecks) {w.t+=dt;w.x+=(w.vx*Math.max(0,1-w.t)+CURRENT)*dt;}
     s.wrecks=s.wrecks.filter(w=>w.t<2.6);
-    for(const e of State.entities) {
-      const k=e.banker && !e.alive ? e.sink : null;
-      if(!k) continue;
-      k.t+=dt;
-      if(!k.wet) {
-        k.vy+=520*dt;k.y+=k.vy*dt;k.x+=k.vx*dt;
-        if(k.y>=6) {k.wet=true;k.y=6;splashAt(mid(e)+k.x,14,.8);}
-      } else k.y+=10*dt;
-    }
+    for(const e of State.entities) if(e.banker && !e.alive) e.x+=CURRENT*dt;
   }
   function spray(x,power) {
     for(let i=0;i<3;i++) {
@@ -402,13 +417,14 @@ const Limmat=(()=>{
     const p=State.player;
     ToiToi.respawn(p);
     p.x=State.camX+60;
+    Jetskis.remount();
   }
   function onDefeat(en) {
     if(!en.banker) return;
     const s=state();
     State.missionStats.bankers++;
-    en.deadT=1.6;
-    en.sink={t:0,x:0,y:-2,vx:(Math.sign(mid(en)-mid(State.player))||1)*50,vy:-170,wet:false};
+    en.deadT=SINKING;
+    splashAt(mid(en),20,1);
     s.wrecks.push({x:mid(en),dir:en.facing,vx:(Math.sign(mid(en)-mid(State.player))||1)*70,t:0});
     // Every third banker drops something worth fishing out of the river.
     if(State.missionStats.bankers%3===0) s.floats.push({kind:en.variant?'pan':'gold',x:mid(en),t:0,taken:false});
@@ -450,10 +466,10 @@ const Limmat=(()=>{
   }
   function drawWrecks(s) {
     for(const w of s.wrecks) {
-      ctx.save();
-      ctx.beginPath();ctx.rect(w.x-40,0,80,GROUND_BASE+6);ctx.clip();
       const sink=Math.max(0,w.t-.6)*9;
-      LimmatArt.part(w.dir<0?'jetski_ubs_l':'jetski_ubs',w.x,GROUND_BASE+2+sink,-w.dir*Math.min(.5,w.t*.4));
+      ctx.save();
+      ctx.beginPath();ctx.rect(w.x-40,0,80,GROUND_BASE+10);ctx.clip();
+      Jetskis.drawWreck(w.x,GROUND_BASE+SINK+sink,w.dir,-w.dir*Math.min(.5,w.t*.4));
       ctx.restore();
       waterline(w.x,22,s.t);
     }
@@ -475,92 +491,55 @@ const Limmat=(()=>{
       ctx.fillRect(Math.round(x+i),GROUND_BASE+7,3,1);
     }
   }
-  function drawSki(name,x,foot,dir,tilt,t) {
-    LimmatArt.part(dir<0?name+'_l':name,x,foot,tilt);
-    if(foot>=GROUND_BASE-.5) waterline(x,22,t);
-  }
-  // The hero rides a Zürich-blue jet-ski: drawn under the feet, with the
-  // hero standing on the deck (no running legs, no panting).
+  // The friend on a jet-ski, bobbing on the water (see Jetskis for how
+  // their frame is chosen).
   function drawRider(p) {
     const s=state();
-    if(!s || !p.alive) return false;
-    const foot=p.y+p.h, bob=p.onGround ? Math.round(Math.sin(s.t*5)) : 0;
-    const tilt=p.onGround ? clamp(p.vx*.04,-.08,.08)*p.facing : -.12*p.facing*Math.sign(-p.vy||1);
-    drawSki('jetski',mid(p),foot+bob,p.facing,tilt,s.t);
-    Crew.drawPlayer(Object.assign(Object.create(p),{vx:0,y:p.y+bob,breath:null}));
+    if(!s) return false;
+    const bob=p.onGround && p.alive ? Math.round(Math.sin(s.t*5)) : 0;
+    Jetskis.drawHero(p,p.y+p.h+SINK+bob);
+    if(p.alive && p.onGround) waterline(mid(p),22,s.t);
     return true;
   }
   function drawActor(en) {
     if(en.mainframe) return Mainframe.drawActor(en);
     if(!en.banker) return false;
-    if(!en.alive) {drawSinking(en);return true;}
-    const style=styles[en.variant], s=state();
-    const x=mid(en), bob=Math.round(Math.sin(s.t*4.6+en.sway));
-    const foot=GROUND_BASE+bob;
-    if(en.action==='ram') drawWake(en);
-    drawSki('jetski_ubs',x,foot,en.facing,en.tilt,s.t);
-    const thrown=en.action==='slap' || (en.action==='recover' && en.elapsed<.22 && en.attack!=='ram');
-    const frame=thrown ? 'throw' : en.action==='ram' ? 'step' : 'ride';
-    const art=style.name+'_'+(style.name==='bankerin' && frame==='step' ? 'ride' : frame);
-    const flip=en.facing===BANKER_FACES[style.name] ? 1 : -1;
-    if(en.hurtT>.06) ctx.filter='brightness(2.2)';
-    BankerArt.part(art,x-en.facing*5,foot-1,en.action==='ram'?en.facing*.12:0,flip,1);
+    const s=state(), x=mid(en);
+    if(!en.alive) {
+      if(en.deadT>0) Jetskis.drawSinking(en,x,GROUND_BASE+SINK,1-en.deadT/SINKING);
+      return true;
+    }
+    const foot=GROUND_BASE+SINK+Math.round(Math.sin(s.t*4.6+en.sway));
+    if(en.action==='ram' || en.action==='enter') Jetskis.drawProp('wake',x-en.facing*34,GROUND_BASE+SINK-2,en.facing);
+    if(en.hurtT>.06) ctx.filter='brightness(1.8)';
+    Jetskis.drawBanker(en,x,foot,en.tilt,s.t);
     ctx.filter='none';
-    if(en.action==='windup') drawCarry(en,x,foot);
-    tell(en,style);
+    waterline(x,22,s.t);
+    tell(en,styles[en.variant]);
     return true;
-  }
-  // What the rider holds up during the wind-up.
-  function drawCarry(en,x,foot) {
-    if(en.attack==='gold') LimmatArt.part('goldbar',x+en.facing*9,foot-(en.high?30:20),en.facing*.3);
-    else if(en.attack==='case') LimmatArt.part('briefcase',x+en.facing*6,foot-38);
-  }
-  function drawWake(en) {
-    const dir=en.facing, x=mid(en);
-    ctx.fillStyle='#e8ecffaa';
-    for(let i=1;i<6;i++) ctx.fillRect(x-dir*(18+i*9),GROUND_BASE+4-(i%2),dir*-7,1.5);
-  }
-  function drawSinking(en) {
-    const k=en.sink;
-    if(!k || !(en.deadT>0)) return;
-    const style=styles[en.variant];
-    ctx.save();
-    ctx.beginPath();ctx.rect(mid(en)+k.x-40,0,80,GROUND_BASE+6);ctx.clip();
-    ctx.globalAlpha=clamp(en.deadT/.5,0,1);
-    const flip=en.facing===BANKER_FACES[style.name] ? 1 : -1;
-    const art=style.name==='bankerin' ? 'bankerin_ko' : 'banker_step';
-    const spin=k.wet ? 1.3 : Math.min(1.3,k.t*4);
-    BankerArt.part(art,mid(en)+k.x,GROUND_BASE+k.y,-Math.sign(k.vx)*spin,flip,1);
-    ctx.restore();
   }
   function tell(e,style) {
     if(e.action!=='windup' && e.action!=='slap') return;
     const x=Math.round(mid(e));
-    const call=e.action==='slap' ? '!' : e.attack==='ram' ? 'JUMP!' : e.attack==='case' ? 'MOVE!' : e.high ? 'DUCK!' : 'JUMP!';
+    const call=e.action==='slap' ? '!' : e.attack==='ram' ? 'JUMP!' : e.attack==='pistol' || e.high ? 'DUCK!' : 'JUMP!';
     ctx.fillStyle='#100f29';ctx.fillRect(x-19,e.y-22,38,13);
     if(e.action==='windup') {ctx.fillStyle=style.color;ctx.fillRect(x-18,e.y-12,36*e.windup/Math.max(.01,e.duration),2);}
     ctx.fillStyle=style.color;ctx.font='bold 8px monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
     ctx.fillText(call,x,e.y-14);ctx.textAlign='left';
-    if(e.action!=='windup') return;
-    if(e.attack==='case') {
-      for(const side of [-1,1]) ctx.fillRect(e.mark+side*15-1,GROUND_BASE-3,2,5);
-    } else if(e.attack==='ram') {
+    if(e.action==='windup' && e.attack==='ram') {
       for(let i=14;i<120;i+=8) ctx.fillRect(x+e.facing*i,GROUND_BASE+2,e.facing*4,1);
     }
   }
   function drawBullet(b) {
-    if(b.kind!=='goldbar') return false;
-    LimmatArt.part('goldbar',b.x+4.5,b.y+2.5,Math.sin(State.runTime*18)*.25);
+    if(b.kind==='goldbar') {
+      Jetskis.drawProp('goldbar',b.x+4.5,b.y+2.5,Math.sign(b.vx),Math.sin(State.runTime*18)*.15);
+      return true;
+    }
+    if(b.kind!=='ubsround') return false;
+    const dir=Math.sign(b.vx);
+    ctx.fillStyle='#ff9a3a';ctx.fillRect(b.x-dir*5,b.y+1,6,1);
+    ctx.fillStyle='#fff3b0';ctx.fillRect(b.x,b.y,6,3);
     return true;
-  }
-  function drawCases() {
-    const s=state();
-    for(const c of s.cases) LimmatArt.part('briefcase',c.x,c.y,c.t*9*Math.sign(c.mark-c.x0||1));
-  }
-  function foreground() {
-    const s=state();
-    if(!s) return;
-    ctx.save();ctx.translate(-State.camX,0);drawCases();ctx.restore();
   }
   function hud() {
     const s=state();
@@ -596,10 +575,10 @@ const Limmat=(()=>{
     const s=state();
     return s ? {phase:s.phase,arena:s.arena,locked:s.lock!=null,speed:s.speed,cam:State.camX,
       spawned:s.spawned||0,bankers:bankers().length,eaten:s.eaten,rosti:s.rosti.length,
-      floats:s.floats.length,cases:s.cases.map(c=>c.mark),finished:s.finished,boss:s.phase==='boss'?Mainframe.status():null,
+      floats:s.floats.length,finished:s.finished,boss:s.phase==='boss'?Mainframe.status():null,
       toitoi:ToiToi.status()} : null;
   }
-  return {active,start,step,update,drawActor,drawBullet,drawRider,draw,foreground,hud,respawn,
+  return {active,start,step,update,drawActor,drawBullet,drawRider,draw,hud,respawn,
     onDefeat,hit,hittable,status,spawn,LENGTH,
     arenas:()=>arenas,bridges:()=>bridges,bossCam:()=>BOSS_CAM,
     wide:active,

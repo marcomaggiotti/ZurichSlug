@@ -337,12 +337,12 @@ mock.playLimmat = (render=false, opts={}) => {
           if(e.attack) seen.attacks.add(e.attack);
           if(e.action==='windup' && e.windup<.14) {
             if(e.attack==='gold') {if(e.high) press('s'); else press('x');}
-            if(e.attack==='case' && Math.abs(e.mark-x)<30) away(e.mark,x);
+            if(e.attack==='pistol') press('s');
           }
           if(e.action==='ram' && (x-mid(e))*e.facing>0 && Math.abs(x-mid(e))<46 && p.onGround) press('x');
           if(e.action==='slap' && Math.abs(mid(e)-x)<30) away(mid(e),x);
         }
-        for(const m of s.cases) if(Math.abs(m-x)<28) away(m,x);
+        for(const e of foes) if(e.action==='fire') {release('x');press('s');}
         for(const b of State.bullets) if(b.from==='enemy') {
           const ahead=(x-b.x)*Math.sign(b.vx);
           const high=b.y<GROUND_BASE-18;
@@ -394,7 +394,7 @@ mock.playLimmat = (render=false, opts={}) => {
   assert(!Limmat.active(),'Level 3 should finish. '+JSON.stringify(Limmat.status()));
   assert(Train.active(),'The last train after the Limmat');
   assert.equal(seen.arenas.size,3,'Three ambushes');
-  for(const a of ['gold','case','ram']) assert(seen.attacks.has(a),'Banker attack '+a+' '+JSON.stringify([...seen.attacks]));
+  for(const a of ['gold','pistol','ram']) assert(seen.attacks.has(a),'Banker attack '+a+' '+JSON.stringify([...seen.attacks]));
   assert(seen.chairs && seen.desk && seen.waves && seen.swoop && seen.reboot && seen.angry,'Mainframe patterns '+JSON.stringify(seen));
   assert(!ride || seen.robot,'Rode the Toi-Toi on the river');
   assert(State.missionStats.bankers>=14,'Bankers '+State.missionStats.bankers);
