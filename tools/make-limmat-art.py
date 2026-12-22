@@ -1,14 +1,14 @@
 """Draws the Limmat level's props as pixel art into assets/limmat.png:
-jet-skis, rösti, the flying mainframe and its cloud, Credit Suisse desks
-and chairs, gold bars, a briefcase and the Toi-Toi pontoon. The bankers
-come from the hand-drawn sheets instead (tools/make-banker-cast.py).
+rösti, the flying mainframe and its cloud, Credit Suisse desks and chairs,
+gold bars and the Toi-Toi pontoon. The riders and their jet-skis come from
+the hand-drawn sheets instead (tools/cut-jetskis.py).
 
 Run from the game folder:  python3 tools/make-limmat-art.py
 It prints the atlas table that limmatart.js keeps (name: x, y, w, h, pivot).
 Every part is laid out in game units, facing right, and painted at 6
 pixels per unit with smooth shading, a dark outline and the purple night
 rim light of the hand-drawn sprites. Pivots are where the game anchors
-the part: the deck line for hulls, the centre for things that spin.
+the part: the deck line for the pontoon, the centre for things that spin.
 """
 import json, math, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
@@ -17,20 +17,11 @@ from pixelkit import Part, Atlas, hexc
 
 # Extra colour ramps for people, food, clouds and office furniture.
 EXTRA = {
-    'skin':    ['#4a2416', '#7c4228', '#b0683e', '#d8925e', '#f0b888', '#ffdcc0', '#fff4ea'],
-    'skin2':   ['#2e160c', '#52281a', '#7c4228', '#a35e38', '#c98454', '#e8b48a', '#fff0e0'],
-    'suit':    ['#07080e', '#11131e', '#1d2130', '#2c3246', '#424a64', '#6e7896', '#c8d0e8'],
-    'suit2':   ['#060a1a', '#0c1430', '#16224c', '#22346e', '#334c96', '#5e7cc8', '#d0dcff'],
-    'shirt':   ['#5a6478', '#8e98ac', '#b8c2d4', '#dde4ee', '#f4f7fb', '#ffffff', '#ffffff'],
-    'hairdk':  ['#050406', '#0e0a0c', '#1a1216', '#2a1e22', '#3e2e30', '#6a5250', '#b09890'],
-    'blond':   ['#3a2408', '#6a4612', '#a0701e', '#cc9a36', '#ecc464', '#fbe6a8', '#fffbe8'],
     'rosti':   ['#3a1a04', '#6a3208', '#a2560e', '#d08420', '#eeb03e', '#ffd878', '#fff4c8'],
     'butter':  ['#7a6420', '#b0943a', '#dcc25e', '#f4de86', '#fff0b4', '#fffae0', '#ffffff'],
     'cloud':   ['#0c0a18', '#18142a', '#262040', '#363058', '#4c4674', '#7a74a6', '#c8c4ea'],
-    'leather': ['#1e0c04', '#3a1a0a', '#5c2c12', '#80421c', '#a65e2c', '#cc8a52', '#f4c89a'],
     'fabric':  ['#060a18', '#0c1430', '#142050', '#1e3070', '#2c4492', '#4c6cbc', '#9cb4ee'],
     'cable':   ['#040406', '#0a0a10', '#14141c', '#20202c', '#30303e', '#50506a', '#9898b0'],
-    'crt':     ['#02060a', '#04100c', '#082014', '#0c3020', '#12482c', '#2a7a4a', '#a0ffc0'],
     'plank':   ['#24140a', '#3e2412', '#5a361a', '#7a4c26', '#9a6636', '#c08a52', '#f0c890'],
 }
 pixelkit.RAMPS.update({k: [hexc(c) for c in v] for k, v in EXTRA.items()})
@@ -54,66 +45,7 @@ def add(name, part, **kw):
     atlas.add(name, img, part.pivot_px())
     return img
 
-# ------------------------------------------------------------ JET-SKIS
-def hull(mat_top, mat_side, mat_keel, decal, m=1):
-    """A stand-up jet-ski, deck at y=0, bow to the right, with the steering
-    pole hinged at the bow and the handlebar at the rider's waist.
-    m=-1 builds the left-facing twin (bow to the left) so its lettering
-    still reads the right way round and the light still falls from the left."""
-    X = lambda x: m * x
-    pts = lambda q: [(m * x, y) for x, y in q]
-    box = lambda x0, y0, x1, y1: (min(X(x0), X(x1)), y0, max(X(x0), X(x1)), y1)
-    p = Part((-23, -27, 24, 11) if m > 0 else (-24, -27, 23, 11), (0, 0))
-    # Steering pole and handlebar first, so the hood overlaps its hinge.
-    p.shape('line', pts([(15, -3), (8.5, -22)]), 2.2, mat='steel', dome=True)
-    p.shape('rect', *box(6.2, -24.6, 11.6, -21.6), mat='dark', bevel=.8, r=1)
-    p.shape('rect', *box(5.4, -24, 7.2, -22.2), mat='red', bevel=.4, r=.5)
-    side = [(-21, 1), (-20, -1.2), (11, -1.2), (16, -4.6), (22.4, -4.2), (21, 1.4),
-            (15, 7.6), (6, 9.6), (-17.6, 9.2), (-21.4, 5.6)]
-    p.shape('poly', pts(side), mat=mat_side, bevel=2.2, shine=1.3)
-    # The hood over the engine, then the deck mat and the rubbing strake.
-    p.shape('poly', pts([(5, -1.2), (11, -1.2), (16, -4.6), (21.6, -4.4), (19.6, -.6), (14, 1.4), (6, 1.4)]),
-            mat=mat_top, bevel=1.4, z=.8, shine=1.5)
-    p.shape('rect', *box(-19.4, -1.6, 9, .4), mat='dark', bevel=.5, z=.6, r=.6)
-    p.shape('poly', pts([(-21.2, 4.2), (18.4, 3.6), (17.4, 5.4), (-20.8, 6)]), mat=mat_keel, bevel=.8, z=.4)
-    # Jet nozzle at the stern.
-    p.shape('rect', *box(-23, 4.6, -19.6, 7.6), mat='steel', bevel=.6, z=.6, r=.6)
-    for x in (-14, -9, -4):
-        p.groove(pts([(x, 1.4), (x + 2.4, 1.4)]), .4)
-    gloss(p, pts([(-19.6, -.4), (10.6, -.4)]), .45)
-    gloss(p, pts([(11.6, -1.6), (15.8, -4), (21, -3.8)]), .55)
-    p.flat('line', pts([(-20.6, 3.2), (17.8, 2.8)]), .5, color=(200, 214, 236, 200))
-    decal(p, m)
-    return p
-
-def zurich_decal(p, m):
-    # The Zürich shield: white over blue, split on the diagonal, never mirrored.
-    x0 = 0 if m > 0 else -5.4
-    p.flat('rect', x0, 1.8, x0 + 5.4, 7.2, color=(246, 248, 252, 255), r=.6)
-    p.flat('poly', [(x0, 7.2), (x0 + 5.4, 1.8), (x0 + 5.4, 7.2)], color=(22, 104, 214, 255))
-    p.text('ZH', -8.4 * m, 4.2, 3.6, (246, 248, 252, 255))
-
-def ubs_decal(p, m):
-    x0 = -10 if m > 0 else -2
-    p.flat('rect', x0, 1.4, x0 + 12, 6.6, color=(226, 0, 26, 255), r=.6)
-    p.text('UBS', -4 * m, 4.2, 4.4, (255, 255, 255, 255))
-
-add('jetski', hull('white', 'blue', 'white', zurich_decal))
-add('jetski_l', hull('white', 'blue', 'white', zurich_decal, -1))
-add('jetski_ubs', hull('red', 'dark', 'red', ubs_decal))
-add('jetski_ubs_l', hull('red', 'dark', 'red', ubs_decal, -1))
-
 # ------------------------------------------------------------ THROWN BY BANKERS
-def briefcase():
-    p = Part((-8, -7, 8, 6), (0, 0))
-    p.shape('rect', -4, -6.4, 4, -3.8, mat='dark', bevel=.5, r=1)
-    p.shape('rect', -7.4, -4.4, 7.4, 5.4, mat='leather', bevel=1.4, r=1.2, shine=1.4)
-    p.shape('rect', -7.4, -1, 7.4, .2, mat='leather', bevel=.4, z=.4)
-    for x in (-4.4, 3.2):
-        p.shape('rect', x, -1.8, x + 1.6, 1, mat='gold', bevel=.4, z=.8, shine=2)
-    return p
-add('briefcase', briefcase())
-
 def gold_bar():
     """A 1 kg bar of fine gold, stamped. Pivot: centre, so it can spin."""
     p = Part((-7, -4, 7, 4), (0, 0))
